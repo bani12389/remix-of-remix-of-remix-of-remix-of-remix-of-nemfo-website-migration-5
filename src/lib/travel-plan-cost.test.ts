@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vitest";
+import { busesNeeded, packageContents, packagePayment, packageTotal, planTotals, roundDp, type TravelPlan } from "./travel-plan-cost";
+import { findTravelPlan } from "./travel-plan-access.server";
+
+describe("travel plan totals", () => {
+  it("150 pax needs 3 regular 59-seat buses and 4 legrest 40-seat buses", () => {
+    expect(busesNeeded(150, 59)).toBe(3);
+    expect(busesNeeded(150, 40)).toBe(4);
+  });
+  it("adds bus cost only to bus options and applies the fee", () => {
+    const plan = { pax: 10, feePercent: 10, costs: [{ item: "a", detail: "", qty: 10, unit: "pax", price: 100 }],
+      buses: [{ id: "b", name: "Bus", capacity: 59, buses: 1, pricePerBusPerDay: 500, days: 2 }] } as unknown as TravelPlan;
+    const [noBus, bus] = planTotals(plan);
+    expect(noBus?.total).toBe(1100);
+    expect(bus?.total).toBe(2200);
+    expect(bus?.perPax).toBe(220);
+  });
+  it("package adds its bus and extras", () => {
+    const plan = { pax: 10, feePercent: 10, costs: [{ item: "a", detail: "", qty: 10, unit: "pax", price: 100 }],
+      buses: [{ id: "b", name: "Bus", capacity: 59, buses: 1, pricePerBusPerDay: 500, days: 2 }] } as unknown as TravelPlan;
+    const pkg = { id: "p", name: "", tagline: "", busId: "b", perks: [], extras: [{ item: "x", detail: "", qty: 1, unit: "", price: 1000 }] };
+    expect(packageTotal(plan, pkg).total).toBe(3300);
+    expect(packageTotal(plan, { ...pkg, busId: null, extras: [] }).total).toBe(1100);
+  });
+});
+
+describe("package inclusions follow their priced scope", () => {
+  const plan = findTravelPlan("171819");
+  it.each(["hemat", "nyaman", "premium"])("%s includes exactly its base and extra priced lines", id => {
+    if (!plan) throw new Error("Missing travel plan");
+    const pkg = plan.packages.find(p => p.id === id);
+    if (!pkg) throw new Error("Missing package");
+    const contents = packageContents(plan, pkg);
+    expect(contents.included).toEqual([...plan.costs, ...pkg.extras]);
+    const subtotal = contents.included.reduce((sum, line) => sum + line.qty * line.price, 0)
+      + (contents.bus ? contents.bus.buses * contents.bus.days * contents.bus.pricePerBusPerDay : 0);
+    expect(packageTotal(plan, pkg).total).toBe(Math.round(subtotal * 1.1));
+  });
+  it("keeps transport and documentation differences explicit", () => {
+    if (!plan) throw new Error("Missing travel plan");
+    const [hemat, nyaman, premium] = plan.packages;
+    if (!hemat || !nyaman || !premium) throw new Error("Missing tiers");
+    expect(packageContents(plan, hemat).bus).toBeNull();
+    expect(packageContents(plan, nyaman).bus?.buses).toBe(3);
+    expect(packageContents(plan, premium).bus?.buses).toBe(4);
+    expect(packageContents(plan, hemat).included.some(line => line.item.startsWith("Dokumentasi"))).toBe(false);
+    expect(packageContents(plan, nyaman).included.find(line => line.item === "Dokumentasi foto")?.price).toBe(4_500_000);
+    expect(packageContents(plan, premium).included.find(line => line.item === "Dokumentasi foto & video")?.price).toBe(9_000_000);
+    expect(packageContents(plan, premium).excluded).toEqual([]);
+  });
+});
+
+describe("payment terms on the client plan", () => {
+  const plan = findTravelPlan("171819");
+  it("takes 30% of the package total as DP, rounded up to the nearest Rp 10.000", () => {
+    if (!plan) throw new Error("Missing travel plan");
+    const hemat = plan.packages.find(p => p.id === "hemat");
+    const premium = plan.packages.find(p => p.id === "premium");
+    if (!hemat || !premium) throw new Error("Missing package");
+    const h = packagePayment(plan, hemat);
+    expect(h.total).toBe(356_345_000);
+    expect(h.dp).toBe(106_910_000);
+    expect(h.balance).toBe(249_435_000);
+    const p = packagePayment(plan, premium);
+    expect(p.total).toBe(474_320_000);
+    expect(p.dp).toBe(142_300_000);
+    expect(p.balance).toBe(332_020_000);
+  });
+  it("keeps DP plus balance equal to the package total", () => {
+    if (!plan) throw new Error("Missing travel plan");
+    for (const pkg of plan.packages) {
+      const pay = packagePayment(plan, pkg);
+      expect(pay.dp + pay.balance).toBe(pay.total);
+      expect(pay.dp).toBeGreaterThanOrEqual(Math.round(pay.total * 0.3));
+    }
+  });
+  it("holds the rundown until DP: terms carry 30%, H-7, and a rundown note", () => {
+    if (!plan) throw new Error("Missing travel plan");
+    expect(plan.payment?.dpPercent).toBe(30);
+    expect(plan.payment?.balanceDue).toBe("H-7 sebelum keberangkatan");
+    expect(plan.payment?.rundownNote).toContain("setelah uang muka (DP) diterima");
+  });
+  it("leaves a small plan's DP exact instead of rounding it up", () => {
+    expect(roundDp(303)).toBe(303);
+    expect(roundDp(1_000_001)).toBe(1_010_000);
+    const tiny = { pax: 10, feePercent: 0, costs: [{ item: "a", detail: "", qty: 10, unit: "pax", price: 101 }],
+      buses: [], packages: [] } as unknown as TravelPlan;
+    const pay = packagePayment(tiny, { id: "p", name: "", tagline: "", busId: null, perks: [], extras: [] });
+    expect(pay.total).toBe(1010);
+    expect(pay.dp).toBe(303);
+    expect(pay.balance).toBe(707);
+  });
+});

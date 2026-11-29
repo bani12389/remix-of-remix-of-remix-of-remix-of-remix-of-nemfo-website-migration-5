@@ -6,7 +6,8 @@ Migrasi dari GitHub (yuhiiii1212/…nemfo-website-migration-5) ke proyek ini.
 - [x] Pulihkan isi bawaan setelah remix tanpa menimpa data lain
 - [x] 13 file media dipindahkan ke penyimpanan proyek ini
 - [ ] Data lama (jika ada isi di luar bawaan): menunggu file ekspor CSV/JSON dari pemilik
-- [ ] Pulihkan akun tim `nempoteam`: menunggu password melalui formulir aman
+- [x] Pulihkan akun tim `nempoteam` dengan password tetap dari formulir aman; login dan kalkulator diuji dengan akun tersebut
+- [x] Jelaskan bahwa password tetap tidak perlu diganti; remix membutuhkan pemulihan akun dengan password yang sama
 - [x] Terapkan 6 tour leader × Rp 250.000 per hari; pertahankan penawaran klien dan hitung selisih sebagai keuntungan; uji layar dengan akun uji
 - [ ] Akun admin: menunggu pemilik mengaktifkan lewat "Aktifkan akun" di /admin (email di daftar admin)
 - [ ] File unggahan lama (poster acara, dokumen tim, berkas lomba, foto yearbook): menunggu file dari pemilik

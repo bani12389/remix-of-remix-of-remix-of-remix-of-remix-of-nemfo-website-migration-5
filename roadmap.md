@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Ganti foto banner layanan utama dengan suasana alami sesuai layanan; pertahankan Kalamuda, Pasanggiri, dan Pasar Seni
+- [x] Tambahkan Tour & Travel ke banner utama beranda; foto tampil di ponsel/komputer dan tombol membuka halaman perjalanan
+
 - [x] Tambahkan Valen (Event) ke tim beranda dengan foto berbaju dan bergaya sama seperti anggota lain; diperiksa di ponsel dan komputer
 
 Migrasi dari GitHub (yuhiiii1212/…nemfo-website-migration-5) ke proyek ini.

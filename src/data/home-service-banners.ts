@@ -1,10 +1,13 @@
 import { mainNavItems } from "@/data/main-nav-items";
-import collaborationHeroImage from "@/assets/076ae51bf23030e0b8cfb7975b94609a_1789408708055.jpg";
+import collaborationHeroImage from "@/assets/home-services/event-coordination.jpg";
 import kalaMudaHeroImage from "@/assets/94d218d05080a6554bc7214283cb8a88_1789408730013.jpg";
-import digiNempoHeroImage from "@/assets/business-system-banner.jpg";
-import digitalGrowthBannerImage from "@/assets/nempo-team-banner.jpg";
-import digitalServicesHeroImage from "@/assets/generated_images/digital-services-hero.jpg";
-import designCreativeBannerImage from "@/assets/design-creative-banner.jpg";
+import digiNempoHeroImage from "@/assets/home-services/business-operations.jpg";
+import digitalGrowthBannerImage from "@/assets/home-services/social-content.jpg";
+import digitalServicesHeroImage from "@/assets/home-services/web-development.jpg";
+import designCreativeBannerImage from "@/assets/home-services/graphic-design.jpg";
+import weddingHeroImage from "@/assets/home-services/wedding-coordination.jpg";
+import invitationHeroImage from "@/assets/home-services/digital-invitation.jpg";
+import tourTravelHeroImage from "@/assets/home-services/tour-travel.jpg";
 
 type MainMenuId = (typeof mainNavItems)[number]["id"];
 
@@ -32,8 +35,6 @@ export type HomeServiceBanner = {
   instagramHandle?: string;
 };
 
-const publicImage = (path: string) => `${import.meta.env.BASE_URL}${path}`;
-
 const serviceBannerContent: ServiceBannerContent[] = [
   {
     menuId: "event-organizer",
@@ -47,7 +48,14 @@ const serviceBannerContent: ServiceBannerContent[] = [
     headline: "Hari bahagia, dirancang rapi",
     description: "Rangkaian pernikahan terencana dengan tim yang menjaga setiap detail.",
     cta: "Rencanakan wedding",
-    image: publicImage("images/invitation-story.jpg"),
+    image: weddingHeroImage,
+  },
+  {
+    menuId: "tour-travel",
+    headline: "Tour & Travel",
+    description: "Perjalanan rombongan, gathering, dan agenda perusahaan direncanakan bersama tim Nempo.",
+    cta: "Rencanakan perjalanan",
+    image: tourTravelHeroImage,
   },
   {
     menuId: "sosmed-management",
@@ -61,7 +69,7 @@ const serviceBannerContent: ServiceBannerContent[] = [
     headline: "Undangan terasa personal",
     description: "Bagikan cerita hari bahagia lewat undangan digital yang praktis.",
     cta: "Buat undangan",
-    image: publicImage("images/invitation-hero.jpg"),
+    image: invitationHeroImage,
   },
   {
     menuId: "web-development",

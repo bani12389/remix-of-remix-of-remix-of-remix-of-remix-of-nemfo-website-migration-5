@@ -23,7 +23,7 @@ const elnusa: TravelPlan = {
     { item: "Organ tunggal & penyanyi", detail: "Termasuk sound system", qty: 1, unit: "paket", price: 7_500_000 },
     { item: "Photobooth", detail: "Unlimited cetak, 3 jam", qty: 1, unit: "paket", price: 5_000_000 },
     { item: "Offroad Curug Orok / Papandayan", detail: "Jeep isi 4 orang", qty: Math.ceil(PAX / 4), unit: "jeep", price: 1_200_000, scale: { per: "group", size: 4 } },
-    { item: "Tour leader & crew Nempo", detail: "3 hari", qty: 1, unit: "paket", price: 6_000_000, crew: { people: 4, days: 3, dailyRate: 500_000 } },
+    { item: "Tour leader & crew Nempo", detail: "3 hari", qty: 1, unit: "paket", price: 6_000_000, crew: { people: 6, days: 3, dailyRate: 250_000 } },
   ],
   feePercent: 10,
   buses: [

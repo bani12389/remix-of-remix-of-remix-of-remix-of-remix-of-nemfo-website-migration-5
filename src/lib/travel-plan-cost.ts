@@ -1,7 +1,7 @@
 /** Shared, browser-safe shapes and math for locked client travel plans. */
 /** How a line's quantity follows the number of participants; lines without it are fixed. */
 export type CostScale = { per: "pax" } | { per: "group"; size: number } | { per: "room"; singles: number; nights: number };
-/** Nempo's own tour leader team behind a cost line: its amount is their pay. */
+/** Actual tour leader pay, separate from the cost line's quoted budget. */
 export type CrewPay = { people: number; days: number; dailyRate: number };
 export type CostLine = { item: string; detail: string; qty: number; unit: string; price: number; scale?: CostScale; crew?: CrewPay };
 export type BusOption = { id: string; name: string; capacity: number; buses: number; pricePerBusPerDay: number; days: number };
@@ -109,12 +109,18 @@ export function planForPax(plan: TravelPlan, pax: number): TravelPlan {
   };
 }
 
-/** Internal view of one package: base price (vendors + tour leader pay), markup = profit, and the client's price. */
+/** Internal actual costs and profit; payroll edits do not rewrite the quoted client budget. */
 export function teamPackageCost(plan: TravelPlan, pkg: TravelPackage, markupPercent: number) {
   const pay = packagePayment({ ...plan, feePercent: markupPercent }, pkg);
-  const base = pay.total - pay.fee;
-  const payroll = plan.costs.filter(l => l.crew).reduce((sum, l) => sum + lineTotal(l), 0);
-  return { base, vendor: base - payroll, payroll, profit: pay.fee, profitShare: pay.total > 0 ? (pay.fee / pay.total) * 100 : 0, bill: pay.total, perPax: pay.perPax, profitPerPax: Math.round(pay.fee / plan.pax), dpPercent: pay.dpPercent, dp: pay.dp, balance: pay.balance };
+  const quotedBase = pay.total - pay.fee;
+  const crewCosts = [...plan.costs, ...pkg.extras].filter(l => l.crew);
+  const crewBudget = crewCosts.reduce((sum, l) => sum + lineTotal(l), 0);
+  const payroll = crewCosts.reduce((sum, l) => sum + (l.crew ? crewPayroll(l.crew).total : 0), 0);
+  const vendor = quotedBase - crewBudget;
+  const base = vendor + payroll;
+  const crewMargin = crewBudget - payroll;
+  const profit = pay.fee + crewMargin;
+  return { base, quotedBase, vendor, crewBudget, crewMargin, payroll, markup: pay.fee, profit, profitShare: pay.total > 0 ? (profit / pay.total) * 100 : 0, bill: pay.total, perPax: pay.perPax, profitPerPax: Math.round(profit / plan.pax), dpPercent: pay.dpPercent, dp: pay.dp, balance: pay.balance };
 }
 
 /** Tour leader team pay: people × days × daily pay; per person is days × daily pay. */
@@ -128,8 +134,9 @@ export function crewPayroll(crew: CrewPay) {
 /** The plan's tour leader line, if it has one. */
 export const crewLine = (plan: TravelPlan) => plan.costs.find(l => l.crew) ?? null;
 
-/** Same plan with the tour leader line priced from the given team pay, so base price follows payroll. */
+/** Update actual payroll only; preserve the client's quoted tour leader budget. */
 export function planWithCrew(plan: TravelPlan, crew: CrewPay): TravelPlan {
   const pay = crewPayroll(crew);
-  return { ...plan, costs: plan.costs.map(l => l.crew ? { ...l, qty: 1, price: pay.total, crew: { people: pay.people, days: pay.days, dailyRate: pay.dailyRate } } : l) };
+  const update = (l: CostLine): CostLine => l.crew ? { ...l, crew: { people: pay.people, days: pay.days, dailyRate: pay.dailyRate } } : l;
+  return { ...plan, costs: plan.costs.map(update), packages: plan.packages.map(pkg => ({ ...pkg, extras: pkg.extras.map(update) })) };
 }

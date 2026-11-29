@@ -126,29 +126,54 @@ describe("team calculator recalculates a client plan for another participant cou
 
 describe("tour leader team pay", () => {
   const plan = findTravelPlan("171819");
-  it("4 tour leaders × 3 days × Rp 500.000 = Rp 6.000.000, Rp 1.500.000 each", () => {
-    expect(crewPayroll({ people: 4, days: 3, dailyRate: 500_000 })).toMatchObject({ total: 6_000_000, perPerson: 1_500_000 });
+  it("default daily pay is Rp 250.000", () => {
+    if (!plan) throw new Error("Missing travel plan");
+    expect(crewLine(plan)?.crew?.dailyRate).toBe(250_000);
   });
-  it("the plan's default team pay equals its tour leader line, so client totals stay as shown", () => {
+  it("150 participants have 6 tour leaders", () => {
+    if (!plan) throw new Error("Missing travel plan");
+    expect(plan.pax).toBe(150);
+    expect(crewLine(plan)?.crew?.people).toBe(6);
+  });
+  it("6 leaders × 3 days × Rp 250.000 = Rp 4.500.000, Rp 750.000 each", () => {
+    expect(crewPayroll({ people: 6, days: 3, dailyRate: 250_000 })).toMatchObject({ total: 4_500_000, perPerson: 750_000 });
+  });
+  it("preserves the Rp 6.000.000 client budget and counts Rp 1.500.000 as profit beyond markup", () => {
     if (!plan) throw new Error("Missing travel plan");
     const line = crewLine(plan);
     if (!line?.crew) throw new Error("Missing tour leader line");
-    expect(crewPayroll(line.crew).total).toBe(line.qty * line.price);
+    expect(line.qty * line.price).toBe(6_000_000);
     const same = planWithCrew(plan, line.crew);
-    for (const pkg of plan.packages) expect(packageTotal(same, pkg).total).toBe(packageTotal(plan, pkg).total);
+    for (const pkg of plan.packages) {
+      const result = teamPackageCost(same, pkg, 10);
+      expect(result.bill).toBe(packageTotal(plan, pkg).total);
+      expect(result.crewMargin).toBe(1_500_000);
+      expect(result.profit).toBe(result.markup + 1_500_000);
+      expect(result.profit).toBe(result.bill - result.base);
+    }
   });
-  it("base price = vendor costs + team pay; one more tour leader adds his pay to base and markup on top", () => {
+  it("one more tour leader adds Rp 750.000 to actual cost, reducing profit without changing client bill", () => {
     if (!plan) throw new Error("Missing travel plan");
     const pkg = plan.packages[0];
     if (!pkg) throw new Error("Missing package");
     const before = teamPackageCost(plan, pkg, 10);
-    const after = teamPackageCost(planWithCrew(plan, { people: 5, days: 3, dailyRate: 500_000 }), pkg, 10);
+    const after = teamPackageCost(planWithCrew(plan, { people: 7, days: 3, dailyRate: 250_000 }), pkg, 10);
     expect(before.base).toBe(before.vendor + before.payroll);
-    expect(before.payroll).toBe(6_000_000);
-    expect(after.payroll).toBe(7_500_000);
+    expect(before.payroll).toBe(4_500_000);
+    expect(after.payroll).toBe(5_250_000);
     expect(after.vendor).toBe(before.vendor);
-    expect(after.base - before.base).toBe(1_500_000);
-    expect(after.bill - before.bill).toBe(1_650_000);
+    expect(after.base - before.base).toBe(750_000);
+    expect(after.bill).toBe(before.bill);
+    expect(after.dp).toBe(before.dp);
+    expect(after.profit).toBe(before.profit - 750_000);
     expect(after.profit).toBe(after.bill - after.base);
+  });
+  it("payroll exceeding the quoted budget reduces profit and can create a loss", () => {
+    if (!plan) throw new Error("Missing travel plan");
+    const pkg = plan.packages[0];
+    if (!pkg) throw new Error("Missing package");
+    const result = teamPackageCost(planWithCrew(plan, { people: 6, days: 3, dailyRate: 500_000 }), pkg, 0);
+    expect(result.crewMargin).toBe(-3_000_000);
+    expect(result.profit).toBe(-3_000_000);
   });
 });

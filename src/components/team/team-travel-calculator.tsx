@@ -68,11 +68,11 @@ export default function TeamTravelCalculator() {
       <label className="block"><span className="mb-2 block text-sm font-semibold">Jumlah peserta</span><input className="team-input" type="number" inputMode="numeric" min={1} max={2000} placeholder={String(source.pax)} value={pax} onChange={(event) => setPax(event.target.value)} /></label>
       <label className="block"><span className="mb-2 block text-sm font-semibold">Mark up (%)</span><input className="team-input" type="number" inputMode="decimal" min={0} max={100} placeholder={String(source.feePercent)} value={fee} onChange={(event) => setFee(event.target.value)} /></label>
     </div>
-    {changed && <p className="mt-3 text-xs leading-5 text-muted-foreground">Simulasi: angka di sini berbeda dari rencana awal. Halaman klien tetap memakai {source.pax} peserta dan mark up {source.feePercent}%. <button type="button" className="font-semibold text-primary underline" onClick={reset}>Kembalikan</button></p>}
+    {changed && <p className="mt-3 text-xs leading-5 text-muted-foreground">Simulasi: angka di sini berbeda dari rencana awal. Halaman klien tetap memakai {source.pax} peserta dan mark up {source.feePercent}%. <Button type="button" variant="link" size="sm" onClick={reset}>Kembalikan</Button></p>}
 
     <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
       <div className="rounded-lg border border-border bg-card p-4"><p className="text-xs text-muted-foreground">Harga dasar</p><p className="mt-1 text-lg font-bold">{rp(result.base)}</p><p className="mt-0.5 text-xs text-muted-foreground">Vendor + gaji tour leader</p></div>
-      <div className="rounded-lg border border-border bg-card p-4"><p className="text-xs text-muted-foreground">Mark up {feePercent}%</p><p className="mt-1 text-lg font-bold">{rp(result.profit)}</p><p className="mt-0.5 text-xs text-muted-foreground">Ditambahkan ke harga dasar</p></div>
+      <div className="rounded-lg border border-border bg-card p-4"><p className="text-xs text-muted-foreground">Mark up {feePercent}%</p><p className="mt-1 text-lg font-bold">{rp(result.markup)}</p><p className="mt-0.5 text-xs text-muted-foreground">Dari dasar penawaran {rp(result.quotedBase)}</p></div>
       <div className="rounded-lg border border-border bg-card p-4"><p className="text-xs text-muted-foreground">Harga jual ke klien</p><p className="mt-1 text-lg font-bold text-primary">{rp(result.bill)}</p><p className="mt-0.5 text-xs text-muted-foreground">{rp(result.perPax)} per orang</p></div>
       <div className="rounded-lg border border-primary/30 bg-primary/5 p-4"><p className="flex items-center gap-1 text-xs text-muted-foreground"><TrendingUp className="size-3.5" />Keuntungan</p><p className="mt-1 text-lg font-bold text-primary">{rp(result.profit)}</p><p className="mt-0.5 text-xs text-muted-foreground">{result.profitShare.toLocaleString("id-ID", { maximumFractionDigits: 1 })}% dari harga jual · {rp(result.profitPerPax)} per orang</p></div>
     </div>
@@ -83,7 +83,7 @@ export default function TeamTravelCalculator() {
 
     {crew && sourceCrew && <div className="mt-5 rounded-lg border border-border bg-card p-4">
       <h3 className="flex items-center gap-2 text-sm font-semibold"><Users className="size-4 text-primary" />Penggajian tim tour leader</h3>
-      <p className="mt-1 text-xs leading-5 text-muted-foreground">Gaji tim masuk ke harga dasar, jadi mengubahnya ikut mengubah harga jual ke klien.</p>
+      <p className="mt-1 text-xs leading-5 text-muted-foreground">Anggaran klien {rp(result.crewBudget)} · selisih anggaran dan gaji {rp(result.crewMargin)}. Gaji mengubah keuntungan, bukan tagihan klien.</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
         <label className="block"><span className="mb-2 block text-sm font-semibold">Jumlah tour leader</span><input className="team-input" type="number" inputMode="numeric" min={0} max={200} placeholder={String(sourceCrew.people)} value={crewPeople} onChange={(event) => setCrewPeople(event.target.value)} /></label>
         <label className="block"><span className="mb-2 block text-sm font-semibold">Hari kerja</span><input className="team-input" type="number" inputMode="numeric" min={0} max={60} placeholder={String(sourceCrew.days)} value={crewDays} onChange={(event) => setCrewDays(event.target.value)} /></label>
@@ -99,10 +99,10 @@ export default function TeamTravelCalculator() {
       <h3 className="text-sm font-semibold">Rincian harga dasar · {pkg.name}</h3>
       <ul className="mt-3 divide-y divide-border text-sm">
         {contents.bus && <li className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2"><span className="min-w-0">{contents.bus.name}<span className="block text-xs text-muted-foreground">{contents.bus.buses} bus × {contents.bus.days} hari × {rp(contents.bus.pricePerBusPerDay)}</span></span><span className="shrink-0 font-semibold">{rp(busTotal(contents.bus))}</span></li>}
-        {contents.included.map((line) => <li key={line.item} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2"><span className="min-w-0">{line.crew ? "Gaji tim tour leader" : line.item}<span className="block text-xs text-muted-foreground">{line.crew ? `${line.crew.people} orang × ${line.crew.days} hari × ${rp(line.crew.dailyRate)}` : `${line.qty} ${line.unit} × ${rp(line.price)}`}</span></span><span className="shrink-0 font-semibold">{rp(lineTotal(line))}</span></li>)}
+        {contents.included.map((line) => <li key={line.item} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2"><span className="min-w-0">{line.crew ? "Gaji tim tour leader" : line.item}<span className="block text-xs text-muted-foreground">{line.crew ? `${line.crew.people} orang × ${line.crew.days} hari × ${rp(line.crew.dailyRate)}` : `${line.qty} ${line.unit} × ${rp(line.price)}`}</span></span><span className="shrink-0 font-semibold">{rp(line.crew ? crewPayroll(line.crew).total : lineTotal(line))}</span></li>)}
         <li className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2 font-semibold"><span>Harga dasar</span><span>{rp(result.base)}</span></li>
       </ul>
-      <p className="mt-3 border-t border-border pt-3 text-xs leading-5 text-muted-foreground">Kamar, jeep, bus, dan biaya per orang mengikuti jumlah peserta; biaya paket tetap tidak berubah. Harga jual = harga dasar + mark up; keuntungan = mark up. Harga masih perkiraan sampai vendor mengonfirmasi.</p>
+      <p className="mt-3 border-t border-border pt-3 text-xs leading-5 text-muted-foreground">Dasar penawaran {rp(result.quotedBase)} + mark up {rp(result.markup)} = harga jual {rp(result.bill)}. Keuntungan = harga jual − biaya vendor − gaji aktual. Harga masih perkiraan sampai vendor mengonfirmasi.</p>
     </div>
 
     <div className="mt-4 rounded-lg border border-border p-4">

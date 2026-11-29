@@ -1,13 +1,5 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": [
-    {
-      "idx": 0,
-      "version": "7",
-      "when": 1795936559030,
-      "tag": "0000_restore_confirmed_admin_trigger",
-      "breakpoints": true
-    }
-  ]
+  "entries": []
 }

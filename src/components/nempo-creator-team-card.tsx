@@ -17,6 +17,7 @@ import teamMember14 from "@/assets/team/team-member-14.jpg";
 import teamMember15 from "@/assets/team/team-member-15.jpg";
 import teamMember16 from "@/assets/team/team-member-16.jpg";
 import teamMember17 from "@/assets/team/team-member-17.jpg";
+import valenEvent from "@/assets/team/valen-event.jpg";
 import { NEMPO_CONSULT_URL } from "@/lib/contact";
 import "./nempo-creator-team-card.css";
 
@@ -50,7 +51,10 @@ const realTeamProfiles: TeamProfile[] = [
   { image: teamMember17, name: "Sheira", field: "Designer", color: "linear-gradient(135deg, #8b5cf6, #6d28d9)" },
 ];
 
-const teamProfiles: TeamProfile[] = realTeamProfiles;
+const teamProfiles: TeamProfile[] = [
+  ...realTeamProfiles,
+  { image: valenEvent, name: "Valen", field: "Event", color: realTeamProfiles.find(profile => profile.field === "Event Creator")?.color ?? "" },
+];
 
 /* Daftar digandakan supaya jalannya otomatis terasa tanpa putus. */
 const loopProfiles = [...teamProfiles, ...teamProfiles];

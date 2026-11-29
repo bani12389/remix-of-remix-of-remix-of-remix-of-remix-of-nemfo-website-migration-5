@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Tambahkan Valen (Event) ke tim beranda dengan foto berbaju dan bergaya sama seperti anggota lain; diperiksa di ponsel dan komputer
+
 Migrasi dari GitHub (yuhiiii1212/…nemfo-website-migration-5) ke proyek ini.
 
 - [x] Kode, halaman, media, dan pengujian disalin dan berjalan

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { busesNeeded, planForPax, scaledQty, teamPackageCost, packageContents, packagePayment, packageTotal, planTotals, roundDp, type TravelPlan } from "./travel-plan-cost";
+import { busesNeeded, planForPax, planWithCrew, crewPayroll, crewLine, scaledQty, teamPackageCost, packageContents, packagePayment, packageTotal, planTotals, roundDp, type TravelPlan } from "./travel-plan-cost";
 import { findTravelPlan } from "./travel-plan-access.server";
 
 describe("travel plan totals", () => {
@@ -117,9 +117,38 @@ describe("team calculator recalculates a client plan for another participant cou
   it("fewer participants than single rooms get one room each", () => {
     expect(scaledQty({ item: "", detail: "", qty: 0, unit: "", price: 0, scale: { per: "room", singles: 6, nights: 2 } }, 4)).toBe(8);
   });
-  it("client bill = vendor cost + Nempo fee, and DP + balance = bill", () => {
+  it("client price = base price + markup, markup is the profit, and DP + balance = bill", () => {
     const mini = { pax: 10, feePercent: 10, costs: [{ item: "a", detail: "", qty: 10, unit: "pax", price: 100 }], buses: [], payment: { dpPercent: 30, balanceDue: "", rundownNote: "" } } as unknown as TravelPlan;
     const pkg = { id: "p", name: "", tagline: "", busId: null, perks: [], extras: [] };
-    expect(teamPackageCost(mini, pkg, 20)).toMatchObject({ vendor: 1000, fee: 200, bill: 1200, perPax: 120, dp: 360, balance: 840 });
+    expect(teamPackageCost(mini, pkg, 20)).toMatchObject({ base: 1000, profit: 200, bill: 1200, perPax: 120, dp: 360, balance: 840 });
+  });
+});
+
+describe("tour leader team pay", () => {
+  const plan = findTravelPlan("171819");
+  it("4 tour leaders × 3 days × Rp 500.000 = Rp 6.000.000, Rp 1.500.000 each", () => {
+    expect(crewPayroll({ people: 4, days: 3, dailyRate: 500_000 })).toMatchObject({ total: 6_000_000, perPerson: 1_500_000 });
+  });
+  it("the plan's default team pay equals its tour leader line, so client totals stay as shown", () => {
+    if (!plan) throw new Error("Missing travel plan");
+    const line = crewLine(plan);
+    if (!line?.crew) throw new Error("Missing tour leader line");
+    expect(crewPayroll(line.crew).total).toBe(line.qty * line.price);
+    const same = planWithCrew(plan, line.crew);
+    for (const pkg of plan.packages) expect(packageTotal(same, pkg).total).toBe(packageTotal(plan, pkg).total);
+  });
+  it("base price = vendor costs + team pay; one more tour leader adds his pay to base and markup on top", () => {
+    if (!plan) throw new Error("Missing travel plan");
+    const pkg = plan.packages[0];
+    if (!pkg) throw new Error("Missing package");
+    const before = teamPackageCost(plan, pkg, 10);
+    const after = teamPackageCost(planWithCrew(plan, { people: 5, days: 3, dailyRate: 500_000 }), pkg, 10);
+    expect(before.base).toBe(before.vendor + before.payroll);
+    expect(before.payroll).toBe(6_000_000);
+    expect(after.payroll).toBe(7_500_000);
+    expect(after.vendor).toBe(before.vendor);
+    expect(after.base - before.base).toBe(1_500_000);
+    expect(after.bill - before.bill).toBe(1_650_000);
+    expect(after.profit).toBe(after.bill - after.base);
   });
 });

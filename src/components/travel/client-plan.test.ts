@@ -32,8 +32,10 @@ describe("halaman klien Tour & Travel hanya menampilkan harga total", () => {
   });
 
   it("perhitungan detail tetap ada di ruang kerja tim", () => {
-    expect(teamCalculator).toContain("Rincian biaya vendor");
-    expect(teamCalculator).toContain("Fee Nempo");
+    expect(teamCalculator).toContain("Rincian harga dasar");
+    expect(teamCalculator).toContain("Mark up");
+    expect(teamCalculator).toContain("Keuntungan");
+    expect(teamCalculator).toContain("Penggajian tim tour leader");
     expect(teamCalculator).toContain("lineTotal(");
   });
 });

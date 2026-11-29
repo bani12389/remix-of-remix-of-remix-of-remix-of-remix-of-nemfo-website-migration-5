@@ -14,15 +14,15 @@ const elnusa: TravelPlan = {
   extraActivities: ["Berendam air panas Cipanas (malam 17 Des, dekat hotel)", "Fun games / team building sebelum gala dinner", "Mampir Situ Bagendit atau Kampung Naga bila waktu cukup"],
   souvenir: "Sentra oleh-oleh Garut: dodol, chocodot, kerupuk kulit, dan produk kulit Sukaregang dalam satu lokasi",
   costs: [
-    { item: "Penginapan Sabda Alam", detail: "78 kamar × 2 malam, termasuk sarapan", qty: 156, unit: "kamar/malam", price: 1_100_000 },
-    { item: "Rafting", detail: "Paket rafting + makan & asuransi", qty: PAX, unit: "pax", price: 225_000 },
-    { item: "Makan siang restoran", detail: "18 Des", qty: PAX, unit: "pax", price: 85_000 },
-    { item: "Gala Dinner", detail: "Menu buffet di hotel", qty: PAX, unit: "pax", price: 225_000 },
+    { item: "Penginapan Sabda Alam", detail: "78 kamar × 2 malam, termasuk sarapan", qty: 156, unit: "kamar/malam", price: 1_100_000, scale: { per: "room", singles: 6, nights: 2 } },
+    { item: "Rafting", detail: "Paket rafting + makan & asuransi", qty: PAX, unit: "pax", price: 225_000, scale: { per: "pax" } },
+    { item: "Makan siang restoran", detail: "18 Des", qty: PAX, unit: "pax", price: 85_000, scale: { per: "pax" } },
+    { item: "Gala Dinner", detail: "Menu buffet di hotel", qty: PAX, unit: "pax", price: 225_000, scale: { per: "pax" } },
     { item: "Backdrop gala dinner", detail: "Desain + cetak + pasang", qty: 1, unit: "paket", price: 4_500_000 },
     { item: "MC", detail: "Gala dinner", qty: 1, unit: "orang", price: 3_500_000 },
     { item: "Organ tunggal & penyanyi", detail: "Termasuk sound system", qty: 1, unit: "paket", price: 7_500_000 },
     { item: "Photobooth", detail: "Unlimited cetak, 3 jam", qty: 1, unit: "paket", price: 5_000_000 },
-    { item: "Offroad Curug Orok / Papandayan", detail: "Jeep isi 4 orang", qty: Math.ceil(PAX / 4), unit: "jeep", price: 1_200_000 },
+    { item: "Offroad Curug Orok / Papandayan", detail: "Jeep isi 4 orang", qty: Math.ceil(PAX / 4), unit: "jeep", price: 1_200_000, scale: { per: "group", size: 4 } },
     { item: "Tour leader & crew Nempo", detail: "3 hari", qty: 1, unit: "paket", price: 6_000_000 },
   ],
   feePercent: 10,
@@ -47,7 +47,7 @@ const elnusa: TravelPlan = {
     { id: "premium", name: "Paket Premium", tagline: "Perjalanan paling lega dan berkesan", busId: "bus-legrest",
       extras: [
         { item: "Dokumentasi foto & video", detail: "Fotografer + videografer, after-movie", qty: 1, unit: "paket", price: 9_000_000 },
-        { item: "Kaos / merchandise Raker", detail: "Sablon logo Elnusa", qty: PAX, unit: "pcs", price: 95_000 },
+        { item: "Kaos / merchandise Raker", detail: "Sablon logo Elnusa", qty: PAX, unit: "pcs", price: 95_000, scale: { per: "pax" } },
         { item: "Fun games & team building", detail: "Fasilitator + hadiah", qty: 1, unit: "paket", price: 6_000_000 },
       ],
       perks: ["Bus legrest 40 kursi, lebih lega", "Foto + video after-movie Raker", "Kaos Raker & sesi team building"] },
@@ -128,4 +128,9 @@ export function findTravelPlan(code: string): TravelPlan | null {
     if (diff === 0) return plan;
   }
   return null;
+}
+
+/** Team-only: every client plan with its access code, for the internal calculator. */
+export function listTravelPlans(): { code: string; plan: TravelPlan }[] {
+  return Object.values(PLANS).map(({ code, plan }) => ({ code, plan }));
 }

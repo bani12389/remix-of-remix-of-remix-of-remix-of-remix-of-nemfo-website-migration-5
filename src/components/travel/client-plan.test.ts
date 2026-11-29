@@ -32,7 +32,8 @@ describe("halaman klien Tour & Travel hanya menampilkan harga total", () => {
   });
 
   it("perhitungan detail tetap ada di ruang kerja tim", () => {
-    expect(teamCalculator).toContain("Rincian perhitungan");
-    expect(teamCalculator).toContain("margin");
+    expect(teamCalculator).toContain("Rincian biaya vendor");
+    expect(teamCalculator).toContain("Fee Nempo");
+    expect(teamCalculator).toContain("lineTotal(");
   });
 });

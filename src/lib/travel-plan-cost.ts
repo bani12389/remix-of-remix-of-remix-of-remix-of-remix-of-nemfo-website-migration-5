@@ -1,5 +1,7 @@
 /** Shared, browser-safe shapes and math for locked client travel plans. */
-export type CostLine = { item: string; detail: string; qty: number; unit: string; price: number };
+/** How a line's quantity follows the number of participants; lines without it are fixed. */
+export type CostScale = { per: "pax" } | { per: "group"; size: number } | { per: "room"; singles: number; nights: number };
+export type CostLine = { item: string; detail: string; qty: number; unit: string; price: number; scale?: CostScale };
 export type BusOption = { id: string; name: string; capacity: number; buses: number; pricePerBusPerDay: number; days: number };
 export type TravelPackage = { id: string; name: string; tagline: string; busId: string | null; recommended?: boolean; extras: CostLine[]; perks: string[] };
 export type TravelBonus = { id: string; title: string; description: string; detail: string };
@@ -80,4 +82,33 @@ export function packageSummaryLines(plan: TravelPlan, pkg: TravelPackage): strin
 /** Rows each card fills so the same line sits at the same height in every card. */
 export function summaryRowCount(plan: TravelPlan): number {
   return Math.max(...plan.packages.map(p => packageSummaryLines(plan, p).length));
+}
+
+/** Quantity of one line for a given participant count. */
+export function scaledQty(line: CostLine, pax: number): number {
+  const s = line.scale;
+  if (!s) return line.qty;
+  if (s.per === "pax") return pax;
+  if (s.per === "group") return Math.ceil(pax / s.size);
+  const singles = Math.min(s.singles, pax);
+  return (singles + Math.ceil((pax - singles) / 2)) * s.nights;
+}
+
+/** The same plan recalculated for another participant count: scaled lines, bus count, and package extras. */
+export function planForPax(plan: TravelPlan, pax: number): TravelPlan {
+  const count = Math.max(1, Math.floor(pax) || 1);
+  const rescale = (line: CostLine): CostLine => ({ ...line, qty: scaledQty(line, count) });
+  return {
+    ...plan,
+    pax: count,
+    costs: plan.costs.map(rescale),
+    buses: plan.buses.map(b => ({ ...b, buses: busesNeeded(count, b.capacity) })),
+    packages: plan.packages.map(p => ({ ...p, extras: p.extras.map(rescale) })),
+  };
+}
+
+/** Internal view of one package: what vendors cost, Nempo's fee, and what the client is billed. */
+export function teamPackageCost(plan: TravelPlan, pkg: TravelPackage, feePercent: number) {
+  const pay = packagePayment({ ...plan, feePercent }, pkg);
+  return { vendor: pay.total - pay.fee, fee: pay.fee, bill: pay.total, perPax: pay.perPax, dpPercent: pay.dpPercent, dp: pay.dp, balance: pay.balance };
 }

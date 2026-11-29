@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { busesNeeded, packageContents, packagePayment, packageTotal, planTotals, roundDp, type TravelPlan } from "./travel-plan-cost";
+import { busesNeeded, planForPax, scaledQty, teamPackageCost, packageContents, packagePayment, packageTotal, planTotals, roundDp, type TravelPlan } from "./travel-plan-cost";
 import { findTravelPlan } from "./travel-plan-access.server";
 
 describe("travel plan totals", () => {
@@ -89,5 +89,37 @@ describe("payment terms on the client plan", () => {
     expect(pay.total).toBe(1010);
     expect(pay.dp).toBe(303);
     expect(pay.balance).toBe(707);
+  });
+});
+
+describe("team calculator recalculates a client plan for another participant count", () => {
+  const plan = findTravelPlan("171819");
+  const qty = (p: TravelPlan, item: string) => p.costs.find(l => l.item.startsWith(item))?.qty;
+  it("the original 150 participants give exactly the totals the client sees", () => {
+    if (!plan) throw new Error("Missing travel plan");
+    const same = planForPax(plan, 150);
+    for (const pkg of plan.packages) {
+      const scaled = same.packages.find(p => p.id === pkg.id);
+      if (!scaled) throw new Error("Missing package");
+      expect(packageTotal(same, scaled).total).toBe(packageTotal(plan, pkg).total);
+    }
+  });
+  it("100 participants need 53 rooms for 2 nights, 25 jeeps, 2 regular and 3 legrest buses", () => {
+    if (!plan) throw new Error("Missing travel plan");
+    const p = planForPax(plan, 100);
+    expect(qty(p, "Penginapan")).toBe(106);
+    expect(qty(p, "Offroad")).toBe(25);
+    expect(qty(p, "Rafting")).toBe(100);
+    expect(qty(p, "MC")).toBe(1);
+    expect(p.buses.map(b => b.buses)).toEqual([2, 3]);
+    expect(p.packages.find(k => k.id === "premium")?.extras.find(l => l.unit === "pcs")?.qty).toBe(100);
+  });
+  it("fewer participants than single rooms get one room each", () => {
+    expect(scaledQty({ item: "", detail: "", qty: 0, unit: "", price: 0, scale: { per: "room", singles: 6, nights: 2 } }, 4)).toBe(8);
+  });
+  it("client bill = vendor cost + Nempo fee, and DP + balance = bill", () => {
+    const mini = { pax: 10, feePercent: 10, costs: [{ item: "a", detail: "", qty: 10, unit: "pax", price: 100 }], buses: [], payment: { dpPercent: 30, balanceDue: "", rundownNote: "" } } as unknown as TravelPlan;
+    const pkg = { id: "p", name: "", tagline: "", busId: null, perks: [], extras: [] };
+    expect(teamPackageCost(mini, pkg, 20)).toMatchObject({ vendor: 1000, fee: 200, bill: 1200, perPax: 120, dp: 360, balance: 840 });
   });
 });

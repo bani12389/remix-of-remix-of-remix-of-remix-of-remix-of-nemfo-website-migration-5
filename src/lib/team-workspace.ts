@@ -22,14 +22,44 @@ export function teamDate(value: unknown, withTime = false) {
 }
 export function teamCurrency(value: number) { return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value); }
 
-export function isPerPaxUnit(unit: string) {
-  return /\b(pax|orang)\b/i.test(unit);
+/** Tour leader headcount and working days used by per-person-per-day rows. */
+export type CrewCount = { people: number; days: number };
+export const TEAM_CREW_DEFAULT: CrewCount = { people: 6, days: 3 };
+
+/** Pay quoted for one person for one day, e.g. a tour leader. */
+export function isPerPersonPerDayUnit(unit: string) {
+  return /\borang\b/i.test(unit) && /\bhari\b/i.test(unit);
 }
 
-export function basePriceSubtotal(price: number | null, unit: string, pax: number) {
+export function isPerPaxUnit(unit: string) {
+  return !isPerPersonPerDayUnit(unit) && /\b(pax|orang)\b/i.test(unit);
+}
+
+/** Falls back to the standing team numbers when a value is blank or unusable. */
+export function crewCount(value: Partial<CrewCount> | undefined): CrewCount {
+  const people = typeof value?.people === 'number' && Number.isFinite(value.people) && value.people > 0 ? Math.floor(value.people) : TEAM_CREW_DEFAULT.people;
+  const days = typeof value?.days === 'number' && Number.isFinite(value.days) && value.days > 0 ? Math.floor(value.days) : TEAM_CREW_DEFAULT.days;
+  return { people, days };
+}
+
+export function basePriceSubtotal(price: number | null, unit: string, pax: number, crew?: Partial<CrewCount>) {
   if (price === null || !Number.isFinite(price) || price < 0) return null;
   const count = Number.isFinite(pax) && pax > 0 ? Math.floor(pax) : 1;
+  if (isPerPersonPerDayUnit(unit)) {
+    const { people, days } = crewCount(crew);
+    return price * people * days;
+  }
   return isPerPaxUnit(unit) ? price * count : price;
+}
+
+/** Short note under a row's total explaining how that row was multiplied. */
+export function basePriceMultiplierLabel(unit: string, pax: number, crew?: Partial<CrewCount>) {
+  if (isPerPersonPerDayUnit(unit)) {
+    const { people, days } = crewCount(crew);
+    return `${people} orang × ${days} hari`;
+  }
+  if (isPerPaxUnit(unit)) return `× ${pax} pax`;
+  return null;
 }
 
 export function isEntertainmentItem(category: string, item: string) {
@@ -40,10 +70,11 @@ export function selectedBasePriceTotal(
   rows: { id: string; price: number | null; unit: string }[],
   selectedIds: Set<string>,
   pax: number,
+  crew?: Partial<CrewCount>,
 ) {
   return rows.reduce((sum, row) => {
     if (!selectedIds.has(row.id)) return sum;
-    return sum + (basePriceSubtotal(row.price === null ? null : Number(row.price), row.unit, pax) ?? 0);
+    return sum + (basePriceSubtotal(row.price === null ? null : Number(row.price), row.unit, pax, crew) ?? 0);
   }, 0);
 }
 

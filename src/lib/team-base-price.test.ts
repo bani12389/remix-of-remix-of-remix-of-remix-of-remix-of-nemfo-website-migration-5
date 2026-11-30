@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { applyMarkup, basePriceSubtotal, isEntertainmentItem, isPerPaxUnit, selectedBasePriceTotal } from './team-workspace';
+import {
+  applyMarkup,
+  basePriceMultiplierLabel,
+  basePriceSubtotal,
+  crewCount,
+  isEntertainmentItem,
+  isPerPaxUnit,
+  isPerPersonPerDayUnit,
+  selectedBasePriceTotal,
+} from './team-workspace';
 
 describe('basePriceSubtotal', () => {
   it('multiplies per pax and per orang items by 150 pax', () => {
@@ -20,6 +29,26 @@ describe('basePriceSubtotal', () => {
     expect(basePriceSubtotal(null, 'per pax', 150)).toBeNull();
   });
 
+  it('counts tour leader rows per person per day, not per pax', () => {
+    expect(isPerPersonPerDayUnit('per orang per hari')).toBe(true);
+    expect(isPerPaxUnit('per orang per hari')).toBe(false);
+    expect(basePriceSubtotal(250_000, 'per orang per hari', 150, { people: 6, days: 3 })).toBe(4_500_000);
+    expect(basePriceSubtotal(250_000, 'per orang per hari', 150, { people: 7, days: 3 })).toBe(5_250_000);
+    expect(basePriceSubtotal(250_000, 'per orang per hari', 150, { people: 6, days: 4 })).toBe(6_000_000);
+  });
+
+  it('falls back to 6 tour leaders for 3 days when the numbers are blank', () => {
+    expect(crewCount({})).toEqual({ people: 6, days: 3 });
+    expect(crewCount({ people: Number.NaN, days: 0 })).toEqual({ people: 6, days: 3 });
+    expect(basePriceSubtotal(250_000, 'per orang per hari', 150)).toBe(4_500_000);
+  });
+
+  it('labels how each row was multiplied', () => {
+    expect(basePriceMultiplierLabel('per orang per hari', 150, { people: 6, days: 3 })).toBe('6 orang × 3 hari');
+    expect(basePriceMultiplierLabel('per pax', 150)).toBe('× 150 pax');
+    expect(basePriceMultiplierLabel('paket', 150)).toBeNull();
+  });
+
   it('identifies entertainment options and sums only selected rows', () => {
     expect(isEntertainmentItem('Gala Dinner', 'Band')).toBe(true);
     expect(isEntertainmentItem('Gala Dinner', 'Bajidor Etnik')).toBe(true);
@@ -34,6 +63,15 @@ describe('basePriceSubtotal', () => {
     ];
     expect(selectedBasePriceTotal(rows, new Set(['rafting', 'band']), 150)).toBe(43_500_000);
     expect(selectedBasePriceTotal(rows, new Set(['rafting', 'akustik']), 150)).toBe(40_500_000);
+  });
+
+  it('includes tour leader payroll in the selected total', () => {
+    const rows = [
+      { id: 'rafting', price: 250_000, unit: 'per pax' },
+      { id: 'tl', price: 250_000, unit: 'per orang per hari' },
+    ];
+    expect(selectedBasePriceTotal(rows, new Set(['rafting', 'tl']), 150, { people: 6, days: 3 })).toBe(42_000_000);
+    expect(selectedBasePriceTotal(rows, new Set(['rafting']), 150, { people: 6, days: 3 })).toBe(37_500_000);
   });
 
   it('applies markup percentage to subtotal and preserves null', () => {

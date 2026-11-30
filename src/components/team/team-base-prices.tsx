@@ -4,7 +4,7 @@ import { Check, LoaderCircle, Pencil, Plus, Tag, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
-import { applyMarkup, basePriceSubtotal, isEntertainmentItem, isPerPaxUnit, selectedBasePriceTotal, teamCurrency } from '@/lib/team-workspace';
+import { applyMarkup, basePriceMultiplierLabel, basePriceSubtotal, crewCount, isEntertainmentItem, selectedBasePriceTotal, teamCurrency, TEAM_CREW_DEFAULT } from '@/lib/team-workspace';
 
 type BasePriceRow = {
   id: string;
@@ -29,6 +29,8 @@ export default function TeamBasePrices() {
   const qc = useQueryClient();
   const [paxInput, setPaxInput] = useState('150');
   const [markupInput, setMarkupInput] = useState('10');
+  const [tlPeopleInput, setTlPeopleInput] = useState(String(TEAM_CREW_DEFAULT.people));
+  const [tlDaysInput, setTlDaysInput] = useState(String(TEAM_CREW_DEFAULT.days));
   const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -72,9 +74,10 @@ export default function TeamBasePrices() {
   const pax = Number.isFinite(parsedPax) && parsedPax > 0 ? Math.min(2000, Math.floor(parsedPax)) : 150;
   const parsedMarkup = Number(markupInput);
   const markupPercent = Number.isFinite(parsedMarkup) && markupInput.trim() !== '' && parsedMarkup >= 0 ? Math.min(200, parsedMarkup) : 0;
+  const crew = crewCount({ people: Number(tlPeopleInput), days: Number(tlDaysInput) });
   const pricedCount = rows.filter((r) => r.price !== null).length;
   const emptyCount = rows.length - pricedCount;
-  const grandTotal = selectedBasePriceTotal(rows, activeSet, pax);
+  const grandTotal = selectedBasePriceTotal(rows, activeSet, pax, crew);
   const grandTotalMarkup = applyMarkup(grandTotal, markupPercent) ?? 0;
 
   function toggleRow(id: string) {
@@ -195,8 +198,19 @@ export default function TeamBasePrices() {
                 <span className="font-semibold">Mark up (%):</span>
                 <input type="number" inputMode="decimal" min={0} max={200} step="any" value={markupInput} onChange={(e) => setMarkupInput(e.target.value)} className="team-input h-9 w-20 px-2.5 text-right" />
               </label>
+              <label className="flex items-center gap-2 text-sm">
+                <span className="font-semibold">Jumlah TL:</span>
+                <input type="number" inputMode="numeric" min={1} max={200} value={tlPeopleInput} onChange={(e) => setTlPeopleInput(e.target.value)} className="team-input h-9 w-16 px-2.5 text-right" />
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <span className="font-semibold">Hari TL:</span>
+                <input type="number" inputMode="numeric" min={1} max={60} value={tlDaysInput} onChange={(e) => setTlDaysInput(e.target.value)} className="team-input h-9 w-16 px-2.5 text-right" />
+              </label>
             </div>
           </div>
+          <p className="text-xs text-muted-foreground">
+            TL (tour leader) dihitung per orang per hari: {crew.people} orang × {crew.days} hari × harga per orang per hari — bukan dikalikan jumlah pax.
+          </p>
           {entertainmentRows.length > 0 && (
             <div className="border-t border-border pt-3">
               <p className="mb-2 text-xs font-semibold text-muted-foreground">Pilih opsi hiburan (atau centang manual di tabel):</p>
@@ -293,9 +307,9 @@ export default function TeamBasePrices() {
                 const isEditing = editingId === row.id;
                 const isSelected = activeSet.has(row.id);
                 const numericPrice = row.price === null ? null : Number(row.price);
-                const subtotal = basePriceSubtotal(numericPrice, row.unit, pax);
+                const subtotal = basePriceSubtotal(numericPrice, row.unit, pax, crew);
                 const markedUp = applyMarkup(subtotal, markupPercent);
-                const multiplied = numericPrice !== null && isPerPaxUnit(row.unit);
+                const multiplierLabel = basePriceMultiplierLabel(row.unit, pax, crew);
 
                 if (isEditing) {
                   return (
@@ -361,7 +375,7 @@ export default function TeamBasePrices() {
                       ) : subtotal !== null ? (
                         <div>
                           <p className="font-semibold text-foreground">{teamCurrency(subtotal)}</p>
-                          {multiplied && <p className="text-xs text-muted-foreground">× {pax} pax</p>}
+                          {multiplierLabel && <p className="text-xs text-muted-foreground">{multiplierLabel}</p>}
                         </div>
                       ) : (
                         <span className="text-muted-foreground">—</span>
@@ -393,7 +407,7 @@ export default function TeamBasePrices() {
             <tfoot>
               <tr className="border-t border-border bg-muted/30 font-semibold">
                 <td colSpan={5} className="px-3 py-3 text-right">
-                  Total item terpilih ({pax} pax)
+                  Total item terpilih ({pax} pax · TL {crew.people} orang × {crew.days} hari)
                 </td>
                 <td className="whitespace-nowrap px-3 py-3 text-right">{teamCurrency(grandTotal)}</td>
                 <td className="whitespace-nowrap px-3 py-3 text-right text-primary">{teamCurrency(grandTotalMarkup)}</td>

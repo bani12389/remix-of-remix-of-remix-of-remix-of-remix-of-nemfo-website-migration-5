@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const seed = readFileSync('database/team-base-prices-content.sql', 'utf8');
-const hotelRows = seed.split('\n').filter(line => line.includes("'Sabda Alam - "));
+const hotelRows = seed.split('\n').filter(line => /^\s*\(\d+,/.test(line) && line.includes("'Sabda Alam - "));
 
 describe('Sabda Alam hotel offer', () => {
   it('keeps all twelve hotel rates assigned to Sabda Alam, separate from other hotels', () => {

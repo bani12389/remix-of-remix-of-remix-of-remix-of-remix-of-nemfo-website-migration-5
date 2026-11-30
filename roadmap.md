@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Tambahkan big bus non-legrest Rp4.750.000 per bus per hari, kebutuhan 3 bus, pengali hari dan total paket klien konsisten.
+
 - [x] Ubah Harga Dasar menjadi Penyusunan Paket dan simpan nama paket serta total setelah mark up
 - [x] Hubungkan paket tersimpan ke halaman klien dengan fasilitas lengkap, tanpa rincian harga internal
 - [x] Sesuaikan pilihan MC dengan halaman klien: jumlah pria/wanita, harga per MC, dan total setelah mark up

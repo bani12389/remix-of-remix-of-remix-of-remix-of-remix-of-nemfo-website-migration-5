@@ -26,6 +26,16 @@ export function teamCurrency(value: number) { return new Intl.NumberFormat('id-I
 export type CrewCount = { people: number; days: number };
 export const TEAM_CREW_DEFAULT: CrewCount = { people: 6, days: 3 };
 
+export type BusCount = { buses: number; days: number };
+export const TEAM_BUS_DEFAULT: BusCount = { buses: 3, days: 1 };
+export function isPerBusPerDayUnit(unit: string) {
+  return /\b(bus|bis)\b/i.test(unit) && /\b(hari|day)\b/i.test(unit);
+}
+export function busCount(value?: Partial<BusCount>): BusCount {
+  const normalize = (input: number | undefined, fallback: number, max: number) => typeof input === 'number' && Number.isFinite(input) && input > 0 ? Math.min(max, Math.floor(input)) : fallback;
+  return { buses: normalize(value?.buses, TEAM_BUS_DEFAULT.buses, 200), days: normalize(value?.days, TEAM_BUS_DEFAULT.days, 60) };
+}
+
 /** Pay quoted for one person for one day, e.g. a tour leader. */
 export function isPerPersonPerDayUnit(unit: string) {
   return /\borang\b/i.test(unit) && /\bhari\b/i.test(unit);
@@ -42,8 +52,12 @@ export function crewCount(value: Partial<CrewCount> | undefined): CrewCount {
   return { people, days };
 }
 
-export function basePriceSubtotal(price: number | null, unit: string, pax: number, crew?: Partial<CrewCount>) {
+export function basePriceSubtotal(price: number | null, unit: string, pax: number, crew?: Partial<CrewCount>, bus?: Partial<BusCount>) {
   if (price === null || !Number.isFinite(price) || price < 0) return null;
+  if (isPerBusPerDayUnit(unit)) {
+    const { buses, days } = busCount(bus);
+    return price * buses * days;
+  }
   const count = Number.isFinite(pax) && pax > 0 ? Math.floor(pax) : 1;
   if (isPerPersonPerDayUnit(unit)) {
     const { people, days } = crewCount(crew);
@@ -53,7 +67,11 @@ export function basePriceSubtotal(price: number | null, unit: string, pax: numbe
 }
 
 /** Short note under a row's total explaining how that row was multiplied. */
-export function basePriceMultiplierLabel(unit: string, pax: number, crew?: Partial<CrewCount>) {
+export function basePriceMultiplierLabel(unit: string, pax: number, crew?: Partial<CrewCount>, bus?: Partial<BusCount>) {
+  if (isPerBusPerDayUnit(unit)) {
+    const { buses, days } = busCount(bus);
+    return `${buses} bus × ${days} hari`;
+  }
   if (isPerPersonPerDayUnit(unit)) {
     const { people, days } = crewCount(crew);
     return `${people} orang × ${days} hari`;
@@ -91,12 +109,13 @@ export function basePriceRowSubtotal(
   pax: number,
   crew?: Partial<CrewCount>,
   mc: McCount = { men: 1, women: 0 },
+  bus?: Partial<BusCount>,
 ) {
   if (isMcItem(row.item ?? '')) {
     if (row.price === null || !Number.isFinite(Number(row.price)) || Number(row.price) < 0) return null;
     return Number(row.price) * mcPeople(mc);
   }
-  return basePriceSubtotal(row.price === null ? null : Number(row.price), row.unit, pax, crew);
+  return basePriceSubtotal(row.price === null ? null : Number(row.price), row.unit, pax, crew, bus);
 }
 
 export function selectedBasePriceTotal(
@@ -105,10 +124,11 @@ export function selectedBasePriceTotal(
   pax: number,
   crew?: Partial<CrewCount>,
   mc?: McCount,
+  bus?: Partial<BusCount>,
 ) {
   return rows.reduce((sum, row) => {
     if (!selectedIds.has(row.id)) return sum;
-    return sum + (basePriceRowSubtotal(row, pax, crew, mc) ?? 0);
+    return sum + (basePriceRowSubtotal(row, pax, crew, mc, bus) ?? 0);
   }, 0);
 }
 

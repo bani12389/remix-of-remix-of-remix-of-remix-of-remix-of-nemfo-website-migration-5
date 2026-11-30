@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import TeamPackageEditor from './team-package-editor';
-import { applyMarkup, basePriceMultiplierLabel, basePriceRowSubtotal, crewCount, isDecorationItem, isEntertainmentItem, isMcItem, mcPeople, selectedBasePriceTotal, teamCurrency, TEAM_CREW_DEFAULT, TEAM_MC_FORMATIONS } from '@/lib/team-workspace';
+import { applyMarkup, basePriceMultiplierLabel, basePriceRowSubtotal, busCount, crewCount, isDecorationItem, isEntertainmentItem, isMcItem, isPerBusPerDayUnit, mcPeople, selectedBasePriceTotal, teamCurrency, TEAM_BUS_DEFAULT, TEAM_CREW_DEFAULT, TEAM_MC_FORMATIONS } from '@/lib/team-workspace';
 
 type BasePriceRow = {
   id: string;
@@ -32,6 +32,8 @@ export default function TeamBasePrices() {
   const [markupInput, setMarkupInput] = useState('10');
   const [tlPeopleInput, setTlPeopleInput] = useState(String(TEAM_CREW_DEFAULT.people));
   const [tlDaysInput, setTlDaysInput] = useState(String(TEAM_CREW_DEFAULT.days));
+  const [busInput, setBusInput] = useState(String(TEAM_BUS_DEFAULT.buses));
+  const [busDaysInput, setBusDaysInput] = useState(String(TEAM_BUS_DEFAULT.days));
   const [mcMenInput, setMcMenInput] = useState('1');
   const [mcWomenInput, setMcWomenInput] = useState('0');
   const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null);
@@ -88,9 +90,10 @@ export default function TeamBasePrices() {
   const crew = crewCount({ people: Number(tlPeopleInput), days: Number(tlDaysInput) });
   const mc = { men: Number(mcMenInput), women: Number(mcWomenInput) };
   const mcQuantity = mcPeople(mc);
+  const bus = busCount({ buses: Number(busInput), days: Number(busDaysInput) });
   const pricedCount = rows.filter((r) => r.price !== null).length;
   const emptyCount = rows.length - pricedCount;
-  const grandTotal = selectedBasePriceTotal(rows, activeSet, pax, crew, mc);
+  const grandTotal = selectedBasePriceTotal(rows, activeSet, pax, crew, mc, bus);
   const grandTotalMarkup = applyMarkup(grandTotal, markupPercent) ?? 0;
 
   function toggleRow(id: string) {
@@ -256,6 +259,18 @@ export default function TeamBasePrices() {
               </div>
             </div>
           )}
+          {rows.some(row => isPerBusPerDayUnit(row.unit)) && (
+            <div className="grid grid-cols-2 gap-3 border-t border-border pt-3 lg:max-w-lg">
+              <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
+                Jumlah bus:
+                <input type="number" inputMode="numeric" min={1} max={200} step={1} value={busInput} onChange={e => setBusInput(e.target.value)} className="team-input h-9 px-2.5 text-right" />
+              </label>
+              <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
+                Hari bus:
+                <input type="number" inputMode="numeric" min={1} max={60} step={1} value={busDaysInput} onChange={e => setBusDaysInput(e.target.value)} className="team-input h-9 px-2.5 text-right" />
+              </label>
+            </div>
+          )}
           {entertainmentRows.length > 0 && (
             <div className="border-t border-border pt-3">
               <p className="mb-2 text-xs font-semibold text-muted-foreground">Pilih opsi hiburan (atau centang manual di tabel):</p>
@@ -323,7 +338,7 @@ export default function TeamBasePrices() {
               <span className="mb-1 block text-sm font-semibold">Satuan</span>
               <input name="unit" list="team-price-units" placeholder="mis. per pax, paket, per orang per hari" className="team-input" />
               <datalist id="team-price-units">
-                {['per pax', 'per orang', 'per orang per hari', 'paket', 'per hari'].map(unit => <option key={unit} value={unit} />)}
+                {['per pax', 'per orang', 'per orang per hari', 'per bus per hari', 'paket', 'per hari'].map(unit => <option key={unit} value={unit} />)}
               </datalist>
             </label>
           </div>
@@ -377,9 +392,9 @@ export default function TeamBasePrices() {
                 const isSelected = activeSet.has(row.id);
                 const numericPrice = row.price === null ? null : Number(row.price);
                 const mcRow = isMcItem(row.item);
-                const subtotal = basePriceRowSubtotal(row, pax, crew, mc);
+                const subtotal = basePriceRowSubtotal(row, pax, crew, mc, bus);
                 const markedUp = applyMarkup(subtotal, markupPercent);
-                const multiplierLabel = mcRow ? `× ${mcQuantity} MC (${Math.max(0, Math.floor(mc.men)) || 0} pria + ${Math.max(0, Math.floor(mc.women)) || 0} wanita)` : basePriceMultiplierLabel(row.unit, pax, crew);
+                const multiplierLabel = mcRow ? `× ${mcQuantity} MC (${Math.max(0, Math.floor(mc.men)) || 0} pria + ${Math.max(0, Math.floor(mc.women)) || 0} wanita)` : basePriceMultiplierLabel(row.unit, pax, crew, bus);
 
                 if (isEditing) {
                   return (
@@ -487,7 +502,7 @@ export default function TeamBasePrices() {
           </table>
         </div>
       )}
-      {!query.isLoading && !query.isError && rows.length > 0 && <TeamPackageEditor rows={rows.filter(row => activeSet.has(row.id))} pax={pax} crew={crew} mc={mc} markup={markupPercent} />}
+      {!query.isLoading && !query.isError && rows.length > 0 && <TeamPackageEditor rows={rows.filter(row => activeSet.has(row.id))} pax={pax} crew={crew} mc={mc} bus={bus} markup={markupPercent} />}
     </section>
   );
 }

@@ -10,7 +10,7 @@ export const saveClientPackage = createServerFn({ method: 'POST' })
     if (!member?.active) throw new Error('Akses tim diperlukan.');
     const { data: rows, error } = await context.supabase.from('team_base_prices').select('id, category, item, details, price, unit').in('id', data.selectedIds);
     if (error || !rows || rows.length !== new Set(data.selectedIds).size) throw new Error('Layanan belum dapat dibaca.');
-    const total = packageSellingTotal(rows, data.pax, data.crew, data.mc, data.markup);
+    const total = packageSellingTotal(rows, data.pax, data.crew, data.mc, data.markup, data.bus);
     const { findTravelPlan } = await import('./travel-plan-access.server');
     if (findTravelPlan(data.code)) throw new Error('Kode sudah digunakan proposal lain.');
     const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data.code));

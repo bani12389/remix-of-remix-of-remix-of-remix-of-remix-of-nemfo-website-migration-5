@@ -6,9 +6,9 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { packageFacilities, packageInputSchema, packageSellingTotal, type PackageSourceRow } from '@/lib/client-package';
 import { saveClientPackage } from '@/lib/client-package.functions';
-import { teamCurrency, type CrewCount, type McCount } from '@/lib/team-workspace';
+import { teamCurrency, type BusCount, type CrewCount, type McCount } from '@/lib/team-workspace';
 
-export default function TeamPackageEditor({ rows, pax, crew, mc, markup }: { rows: PackageSourceRow[]; pax: number; crew: CrewCount; mc: McCount; markup: number }) {
+export default function TeamPackageEditor({ rows, pax, crew, mc, markup, bus }: { rows: PackageSourceRow[]; pax: number; crew: CrewCount; mc: McCount; markup: number; bus: BusCount }) {
   const [name, setName] = useState('');
   const [client, setClient] = useState('');
   const [code, setCode] = useState('');
@@ -24,13 +24,13 @@ export default function TeamPackageEditor({ rows, pax, crew, mc, markup }: { row
     if (error) throw error;
     return data;
   } });
-  const generated = packageFacilities(rows, pax, crew, mc).join('\n');
+  const generated = packageFacilities(rows, pax, crew, mc, bus).join('\n');
   let total: number | null = null;
   let warning = '';
-  try { total = packageSellingTotal(rows, pax, crew, mc, markup); } catch (error) { warning = error instanceof Error ? error.message : 'Periksa layanan terpilih.'; }
+  try { total = packageSellingTotal(rows, pax, crew, mc, markup, bus); } catch (error) { warning = error instanceof Error ? error.message : 'Periksa layanan terpilih.'; }
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    const input = packageInputSchema.safeParse({ name, client, code, pax, crew, mc, markup, selectedIds: rows.map(row => row.id), facilities: (facilitiesText ?? generated).split('\n').map(line => line.trim()).filter(Boolean) });
+    const input = packageInputSchema.safeParse({ name, client, code, pax, crew, mc, bus, markup, selectedIds: rows.map(row => row.id), facilities: (facilitiesText ?? generated).split('\n').map(line => line.trim()).filter(Boolean) });
     if (!input.success) return notify('Lengkapi nama paket, nama klien, fasilitas, dan kode akses minimal 8 karakter.', true);
     setBusy(true);
     setFeedback('');

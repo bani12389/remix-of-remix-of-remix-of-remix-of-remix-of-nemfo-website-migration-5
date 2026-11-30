@@ -1,5 +1,9 @@
 -- Safe built-in price data only; no credentials, user identities or private files.
 -- Restore after remix via the database tool. Never overwrite existing prices.
+UPDATE public.team_base_prices
+SET item = 'Big Bus non-legrest', details = 'Big bus tanpa legrest', price = 4750000,
+    unit = 'per bus per hari', notes = 'Kebutuhan 3 bus. Tarif Rp4.750.000 per bus per hari.', updated_at = now()
+WHERE category = 'Transportasi' AND item = 'Bus' AND details = 'Bus biasa';
 -- Identify the previously imported hotel offer without changing its prices.
 UPDATE public.team_base_prices
 SET category = 'Akomodasi · Sabda Alam',
@@ -13,7 +17,7 @@ WHERE category = 'Akomodasi' AND item = 'Hotel' AND details = 'Sabda Alam';
 
 INSERT INTO public.team_base_prices (sort_order, category, item, details, price, unit, notes)
 SELECT v.* FROM (VALUES
-  (1, 'Transportasi', 'Bus', 'Bus biasa', NULL::numeric, '', 'Pilihan jenis bus; harga belum dicantumkan.'),
+  (1, 'Transportasi', 'Big Bus non-legrest', 'Big bus tanpa legrest', 4750000::numeric, 'per bus per hari', 'Kebutuhan 3 bus. Tarif Rp4.750.000 per bus per hari.'),
   (2, 'Transportasi', 'Bus', 'Bus dengan legrest', NULL::numeric, '', 'Pilihan jenis bus; harga belum dicantumkan.'),
   (3, 'Akomodasi · Sabda Alam', 'Hotel', 'Sabda Alam', NULL::numeric, '', 'Tersedia: 16, 17, 18 Desember 2026. Rincian harga pada baris Sabda Alam.'),
   (4, 'Akomodasi', 'Hotel', 'Cahaya Villa', NULL::numeric, '', 'Pilihan hotel; harga belum dicantumkan.'),

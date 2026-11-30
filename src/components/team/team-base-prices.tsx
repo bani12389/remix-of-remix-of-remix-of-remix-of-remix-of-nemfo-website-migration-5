@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, LoaderCircle, Pencil, Plus, Tag, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
-import { basePriceSubtotal, isPerPaxUnit, teamCurrency } from '@/lib/team-workspace';
+import { applyMarkup, basePriceSubtotal, isEntertainmentItem, isPerPaxUnit, selectedBasePriceTotal, teamCurrency } from '@/lib/team-workspace';
 
 type BasePriceRow = {
   id: string;
@@ -28,6 +28,8 @@ function parseOptionalPrice(raw: string): number | null {
 export default function TeamBasePrices() {
   const qc = useQueryClient();
   const [paxInput, setPaxInput] = useState('150');
+  const [markupInput, setMarkupInput] = useState('10');
+  const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -49,11 +51,49 @@ export default function TeamBasePrices() {
   });
 
   const rows = query.data ?? [];
+  const entertainmentRows = rows.filter((r) => isEntertainmentItem(r.category, r.item));
+
+  useEffect(() => {
+    if (!rows.length || selectedIds !== null) return;
+    const firstEntId = entertainmentRows[0]?.id;
+    const initial = new Set<string>();
+    for (const row of rows) {
+      if (isEntertainmentItem(row.category, row.item)) {
+        if (row.id === firstEntId) initial.add(row.id);
+      } else {
+        initial.add(row.id);
+      }
+    }
+    setSelectedIds(initial);
+  }, [rows.length, selectedIds]);
+
+  const activeSet = selectedIds ?? new Set<string>();
   const parsedPax = Number(paxInput);
   const pax = Number.isFinite(parsedPax) && parsedPax > 0 ? Math.min(2000, Math.floor(parsedPax)) : 150;
+  const parsedMarkup = Number(markupInput);
+  const markupPercent = Number.isFinite(parsedMarkup) && markupInput.trim() !== '' && parsedMarkup >= 0 ? Math.min(200, parsedMarkup) : 0;
   const pricedCount = rows.filter((r) => r.price !== null).length;
   const emptyCount = rows.length - pricedCount;
-  const grandTotal = rows.reduce((sum, row) => sum + (basePriceSubtotal(row.price === null ? null : Number(row.price), row.unit, pax) ?? 0), 0);
+  const grandTotal = selectedBasePriceTotal(rows, activeSet, pax);
+  const grandTotalMarkup = applyMarkup(grandTotal, markupPercent) ?? 0;
+
+  function toggleRow(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev ?? []);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function pickEntertainment(chosenId: string | null) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev ?? []);
+      for (const ent of entertainmentRows) next.delete(ent.id);
+      if (chosenId) next.add(chosenId);
+      return next;
+    });
+  }
 
   const refresh = () => qc.invalidateQueries({ queryKey: ['team', 'team_base_prices'] });
 
@@ -141,14 +181,40 @@ export default function TeamBasePrices() {
       </div>
 
       {!query.isLoading && rows.length > 0 && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3">
-          <p className="text-xs text-muted-foreground">
-            {rows.length} item · {pricedCount} sudah ada harga · {emptyCount} belum diisi
-          </p>
-          <label className="flex items-center gap-2 text-sm">
-            <span className="font-semibold">Jumlah pax:</span>
-            <input type="number" inputMode="numeric" min={1} max={2000} value={paxInput} onChange={(e) => setPaxInput(e.target.value)} className="team-input h-9 w-24 px-2.5 text-right" />
-          </label>
+        <div className="mt-4 space-y-3 rounded-lg border border-border bg-card px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-muted-foreground">
+              {rows.length} item · {pricedCount} sudah ada harga · {emptyCount} belum diisi
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2 text-sm">
+                <span className="font-semibold">Jumlah pax:</span>
+                <input type="number" inputMode="numeric" min={1} max={2000} value={paxInput} onChange={(e) => setPaxInput(e.target.value)} className="team-input h-9 w-24 px-2.5 text-right" />
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <span className="font-semibold">Mark up (%):</span>
+                <input type="number" inputMode="decimal" min={0} max={200} step="any" value={markupInput} onChange={(e) => setMarkupInput(e.target.value)} className="team-input h-9 w-20 px-2.5 text-right" />
+              </label>
+            </div>
+          </div>
+          {entertainmentRows.length > 0 && (
+            <div className="border-t border-border pt-3">
+              <p className="mb-2 text-xs font-semibold text-muted-foreground">Pilih opsi hiburan (atau centang manual di tabel):</p>
+              <div className="flex flex-wrap gap-1.5">
+                {entertainmentRows.map((ent, idx) => {
+                  const active = activeSet.has(ent.id);
+                  return (
+                    <Button key={ent.id} type="button" size="sm" variant={active ? 'default' : 'outline'} onClick={() => pickEntertainment(ent.id)}>
+                      Opsi {idx + 1}: {ent.item}
+                    </Button>
+                  );
+                })}
+                <Button type="button" size="sm" variant={entertainmentRows.every((e) => !activeSet.has(e.id)) ? 'default' : 'ghost'} onClick={() => pickEntertainment(null)}>
+                  Tanpa hiburan
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -208,14 +274,16 @@ export default function TeamBasePrices() {
 
       {!query.isLoading && !query.isError && rows.length > 0 && (
         <div className="mt-4 overflow-x-auto rounded-lg border border-border bg-card">
-          <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+          <table className="w-full min-w-[840px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
+                <th className="w-10 px-3 py-2.5 text-center font-semibold">Pilih</th>
                 <th className="px-3 py-2.5 font-semibold">Kategori</th>
                 <th className="px-3 py-2.5 font-semibold">Item / Rincian</th>
                 <th className="px-3 py-2.5 text-right font-semibold">Harga Dasar</th>
                 <th className="px-3 py-2.5 font-semibold">Satuan</th>
                 <th className="px-3 py-2.5 text-right font-semibold">Total ({pax} pax)</th>
+                <th className="px-3 py-2.5 text-right font-semibold">Mark Up (+{markupPercent}%)</th>
                 <th className="px-3 py-2.5 text-right font-semibold">Aksi</th>
               </tr>
             </thead>
@@ -223,14 +291,16 @@ export default function TeamBasePrices() {
               {rows.map((row) => {
                 const showDetails = row.details && row.details.toLowerCase() !== row.item.toLowerCase();
                 const isEditing = editingId === row.id;
+                const isSelected = activeSet.has(row.id);
                 const numericPrice = row.price === null ? null : Number(row.price);
                 const subtotal = basePriceSubtotal(numericPrice, row.unit, pax);
+                const markedUp = applyMarkup(subtotal, markupPercent);
                 const multiplied = numericPrice !== null && isPerPaxUnit(row.unit);
 
                 if (isEditing) {
                   return (
                     <tr key={row.id} className="bg-muted/20">
-                      <td colSpan={6} className="p-3">
+                      <td colSpan={8} className="p-3">
                         <div className="space-y-3">
                           <p className="text-sm font-semibold">
                             {row.category} · {row.item}
@@ -267,7 +337,10 @@ export default function TeamBasePrices() {
                 }
 
                 return (
-                  <tr key={row.id} className="align-top">
+                  <tr key={row.id} className={`align-top ${isSelected ? '' : 'opacity-50'}`}>
+                    <td className="px-3 py-3 text-center">
+                      <input type="checkbox" aria-label={`Sertakan ${row.item}`} checked={isSelected} onChange={() => toggleRow(row.id)} className="size-4 accent-primary" />
+                    </td>
                     <td className="whitespace-nowrap px-3 py-3 font-medium text-muted-foreground">{row.category}</td>
                     <td className="px-3 py-3">
                       <p className="font-semibold text-foreground">{row.item}</p>
@@ -283,11 +356,22 @@ export default function TeamBasePrices() {
                     </td>
                     <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">{row.unit || '—'}</td>
                     <td className="whitespace-nowrap px-3 py-3 text-right">
-                      {subtotal !== null ? (
+                      {!isSelected ? (
+                        <span className="text-xs italic text-muted-foreground">Tidak dihitung</span>
+                      ) : subtotal !== null ? (
                         <div>
                           <p className="font-semibold text-foreground">{teamCurrency(subtotal)}</p>
                           {multiplied && <p className="text-xs text-muted-foreground">× {pax} pax</p>}
                         </div>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right">
+                      {!isSelected ? (
+                        <span className="text-xs italic text-muted-foreground">—</span>
+                      ) : markedUp !== null ? (
+                        <span className="font-semibold text-primary">{teamCurrency(markedUp)}</span>
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}
@@ -308,10 +392,11 @@ export default function TeamBasePrices() {
             </tbody>
             <tfoot>
               <tr className="border-t border-border bg-muted/30 font-semibold">
-                <td colSpan={4} className="px-3 py-3 text-right">
-                  Total item terisi ({pax} pax)
+                <td colSpan={5} className="px-3 py-3 text-right">
+                  Total item terpilih ({pax} pax)
                 </td>
-                <td className="whitespace-nowrap px-3 py-3 text-right text-primary">{teamCurrency(grandTotal)}</td>
+                <td className="whitespace-nowrap px-3 py-3 text-right">{teamCurrency(grandTotal)}</td>
+                <td className="whitespace-nowrap px-3 py-3 text-right text-primary">{teamCurrency(grandTotalMarkup)}</td>
                 <td />
               </tr>
             </tfoot>

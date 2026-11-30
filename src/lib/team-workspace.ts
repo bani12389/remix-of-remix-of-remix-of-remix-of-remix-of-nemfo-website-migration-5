@@ -31,3 +31,24 @@ export function basePriceSubtotal(price: number | null, unit: string, pax: numbe
   const count = Number.isFinite(pax) && pax > 0 ? Math.floor(pax) : 1;
   return isPerPaxUnit(unit) ? price * count : price;
 }
+
+export function isEntertainmentItem(category: string, item: string) {
+  return /hiburan/i.test(category) || /^(band|bajidor etnik|dangdut|akustik)$/i.test(item.trim());
+}
+
+export function selectedBasePriceTotal(
+  rows: { id: string; price: number | null; unit: string }[],
+  selectedIds: Set<string>,
+  pax: number,
+) {
+  return rows.reduce((sum, row) => {
+    if (!selectedIds.has(row.id)) return sum;
+    return sum + (basePriceSubtotal(row.price === null ? null : Number(row.price), row.unit, pax) ?? 0);
+  }, 0);
+}
+
+export function applyMarkup(amount: number | null, markupPercent: number) {
+  if (amount === null || !Number.isFinite(amount) || amount < 0) return null;
+  const pct = Number.isFinite(markupPercent) && markupPercent >= 0 ? markupPercent : 0;
+  return Math.round(amount * (1 + pct / 100));
+}

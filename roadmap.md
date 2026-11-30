@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Masukkan daftar harga dasar kegiatan dari PDF ke lembar kerja tim secara rapi (harga kosong dibiarkan kosong dulu)
+- [x] Masukkan daftar harga dasar kegiatan dari PDF ke lembar kerja tim secara rapi (harga kosong dibiarkan kosong dulu)
 - [x] Ganti foto banner layanan utama dengan suasana alami sesuai layanan; pertahankan Kalamuda, Pasanggiri, dan Pasar Seni
 - [x] Tambahkan Tour & Travel ke banner utama beranda; foto tampil di ponsel/komputer dan tombol membuka halaman perjalanan
 

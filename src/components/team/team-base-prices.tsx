@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, LoaderCircle, Pencil, Plus, Tag, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
-import { applyMarkup, basePriceMultiplierLabel, basePriceSubtotal, crewCount, isEntertainmentItem, selectedBasePriceTotal, teamCurrency, TEAM_CREW_DEFAULT } from '@/lib/team-workspace';
+import { applyMarkup, basePriceMultiplierLabel, basePriceRowSubtotal, crewCount, isEntertainmentItem, isMcItem, mcPeople, selectedBasePriceTotal, teamCurrency, TEAM_CREW_DEFAULT, TEAM_MC_FORMATIONS } from '@/lib/team-workspace';
 
 type BasePriceRow = {
   id: string;
@@ -31,7 +31,10 @@ export default function TeamBasePrices() {
   const [markupInput, setMarkupInput] = useState('10');
   const [tlPeopleInput, setTlPeopleInput] = useState(String(TEAM_CREW_DEFAULT.people));
   const [tlDaysInput, setTlDaysInput] = useState(String(TEAM_CREW_DEFAULT.days));
+  const [mcMenInput, setMcMenInput] = useState('1');
+  const [mcWomenInput, setMcWomenInput] = useState('0');
   const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null);
+  const knownIds = useRef(new Set<string>());
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -56,18 +59,19 @@ export default function TeamBasePrices() {
   const entertainmentRows = rows.filter((r) => isEntertainmentItem(r.category, r.item));
 
   useEffect(() => {
-    if (!rows.length || selectedIds !== null) return;
-    const firstEntId = entertainmentRows[0]?.id;
-    const initial = new Set<string>();
-    for (const row of rows) {
-      if (isEntertainmentItem(row.category, row.item)) {
-        if (row.id === firstEntId) initial.add(row.id);
-      } else {
-        initial.add(row.id);
+    if (!query.data) return;
+    const newRows = query.data.filter(row => !knownIds.current.has(row.id));
+    const currentIds = new Set(query.data.map(row => row.id));
+    knownIds.current = currentIds;
+    setSelectedIds(previous => {
+      const next = new Set([...(previous ?? [])].filter(id => currentIds.has(id)));
+      const firstEntertainment = previous === null ? query.data?.find(row => isEntertainmentItem(row.category, row.item))?.id : undefined;
+      for (const row of newRows) {
+        if (!isEntertainmentItem(row.category, row.item) || row.id === firstEntertainment) next.add(row.id);
       }
-    }
-    setSelectedIds(initial);
-  }, [rows.length, selectedIds]);
+      return next;
+    });
+  }, [query.data]);
 
   const activeSet = selectedIds ?? new Set<string>();
   const parsedPax = Number(paxInput);
@@ -75,9 +79,11 @@ export default function TeamBasePrices() {
   const parsedMarkup = Number(markupInput);
   const markupPercent = Number.isFinite(parsedMarkup) && markupInput.trim() !== '' && parsedMarkup >= 0 ? Math.min(200, parsedMarkup) : 0;
   const crew = crewCount({ people: Number(tlPeopleInput), days: Number(tlDaysInput) });
+  const mc = { men: Number(mcMenInput), women: Number(mcWomenInput) };
+  const mcQuantity = mcPeople(mc);
   const pricedCount = rows.filter((r) => r.price !== null).length;
   const emptyCount = rows.length - pricedCount;
-  const grandTotal = selectedBasePriceTotal(rows, activeSet, pax, crew);
+  const grandTotal = selectedBasePriceTotal(rows, activeSet, pax, crew, mc);
   const grandTotalMarkup = applyMarkup(grandTotal, markupPercent) ?? 0;
 
   function toggleRow(id: string) {
@@ -164,13 +170,13 @@ export default function TeamBasePrices() {
   }
 
   return (
-    <section className="mt-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
+    <section className="team-base-prices mt-4 min-w-0">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:flex sm:justify-between">
+        <div className="flex min-w-0 items-start gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
             <Tag className="size-5" />
           </span>
-          <div>
+          <div className="min-w-0">
             <h2 className="text-xl font-semibold">Harga Dasar Kegiatan</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Daftar harga dasar kebutuhan kegiatan tim. Harga yang kosong bisa diisi kapan saja.
@@ -184,25 +190,25 @@ export default function TeamBasePrices() {
       </div>
 
       {!query.isLoading && rows.length > 0 && (
-        <div className="mt-4 space-y-3 rounded-lg border border-border bg-card px-4 py-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-4 space-y-4 border-y border-border py-4">
+          <div className="space-y-3">
             <p className="text-xs text-muted-foreground">
               {rows.length} item · {pricedCount} sudah ada harga · {emptyCount} belum diisi
             </p>
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="flex items-center gap-2 text-sm">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <label className="grid min-w-0 gap-1.5 text-sm">
                 <span className="font-semibold">Jumlah pax:</span>
                 <input type="number" inputMode="numeric" min={1} max={2000} value={paxInput} onChange={(e) => setPaxInput(e.target.value)} className="team-input h-9 w-24 px-2.5 text-right" />
               </label>
-              <label className="flex items-center gap-2 text-sm">
+              <label className="grid min-w-0 gap-1.5 text-sm">
                 <span className="font-semibold">Mark up (%):</span>
                 <input type="number" inputMode="decimal" min={0} max={200} step="any" value={markupInput} onChange={(e) => setMarkupInput(e.target.value)} className="team-input h-9 w-20 px-2.5 text-right" />
               </label>
-              <label className="flex items-center gap-2 text-sm">
+              <label className="grid min-w-0 gap-1.5 text-sm">
                 <span className="font-semibold">Jumlah TL:</span>
                 <input type="number" inputMode="numeric" min={1} max={200} value={tlPeopleInput} onChange={(e) => setTlPeopleInput(e.target.value)} className="team-input h-9 w-16 px-2.5 text-right" />
               </label>
-              <label className="flex items-center gap-2 text-sm">
+              <label className="grid min-w-0 gap-1.5 text-sm">
                 <span className="font-semibold">Hari TL:</span>
                 <input type="number" inputMode="numeric" min={1} max={60} value={tlDaysInput} onChange={(e) => setTlDaysInput(e.target.value)} className="team-input h-9 w-16 px-2.5 text-right" />
               </label>
@@ -211,6 +217,29 @@ export default function TeamBasePrices() {
           <p className="text-xs text-muted-foreground">
             TL (tour leader) dihitung per orang per hari: {crew.people} orang × {crew.days} hari × harga per orang per hari — bukan dikalikan jumlah pax.
           </p>
+          {rows.some(row => isMcItem(row.item)) && (
+            <div className="space-y-3 border-t border-border pt-3">
+              <p className="text-sm font-semibold">Formasi MC · {mcQuantity} orang</p>
+              <div className="flex flex-wrap gap-1.5">
+                {TEAM_MC_FORMATIONS.map(formation => (
+                  <Button key={formation.id} type="button" size="sm" variant={mc.men === formation.men && mc.women === formation.women ? 'default' : 'outline'} onClick={() => { setMcMenInput(String(formation.men)); setMcWomenInput(String(formation.women)); }}>
+                    {formation.name}
+                  </Button>
+                ))}
+                <Button type="button" size="sm" variant={mcQuantity === 0 ? 'default' : 'ghost'} onClick={() => { setMcMenInput('0'); setMcWomenInput('0'); }}>Tanpa MC</Button>
+              </div>
+              <div className="grid grid-cols-2 gap-3 lg:max-w-lg">
+                <label className="grid min-w-0 gap-1.5 text-sm">
+                  <span className="font-semibold">MC pria:</span>
+                  <input type="number" inputMode="numeric" min={0} step={1} value={mcMenInput} onChange={e => setMcMenInput(e.target.value)} className="team-input h-9 w-20 px-2.5 text-right" />
+                </label>
+                <label className="grid min-w-0 gap-1.5 text-sm">
+                  <span className="font-semibold">MC wanita:</span>
+                  <input type="number" inputMode="numeric" min={0} step={1} value={mcWomenInput} onChange={e => setMcWomenInput(e.target.value)} className="team-input h-9 w-20 px-2.5 text-right" />
+                </label>
+              </div>
+            </div>
+          )}
           {entertainmentRows.length > 0 && (
             <div className="border-t border-border pt-3">
               <p className="mb-2 text-xs font-semibold text-muted-foreground">Pilih opsi hiburan (atau centang manual di tabel):</p>
@@ -237,7 +266,10 @@ export default function TeamBasePrices() {
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
               <span className="mb-1 block text-sm font-semibold">Kategori *</span>
-              <input name="category" required placeholder="mis. Transportasi, Aktivitas" className="team-input" />
+              <input name="category" list="team-price-categories" required placeholder="Kategori baru atau yang sudah ada" className="team-input" />
+              <datalist id="team-price-categories">
+                {[...new Set(rows.map(row => row.category))].map(category => <option key={category} value={category} />)}
+              </datalist>
             </label>
             <label className="block">
               <span className="mb-1 block text-sm font-semibold">Item / Kebutuhan *</span>
@@ -255,7 +287,10 @@ export default function TeamBasePrices() {
             </label>
             <label className="block">
               <span className="mb-1 block text-sm font-semibold">Satuan</span>
-              <input name="unit" placeholder="mis. per pax, paket, per hari" className="team-input" />
+              <input name="unit" list="team-price-units" placeholder="mis. per pax, paket, per orang per hari" className="team-input" />
+              <datalist id="team-price-units">
+                {['per pax', 'per orang', 'per orang per hari', 'paket', 'per hari'].map(unit => <option key={unit} value={unit} />)}
+              </datalist>
             </label>
           </div>
           <label className="block">
@@ -287,16 +322,16 @@ export default function TeamBasePrices() {
       )}
 
       {!query.isLoading && !query.isError && rows.length > 0 && (
-        <div className="mt-4 overflow-x-auto rounded-lg border border-border bg-card">
-          <table className="w-full min-w-[840px] border-collapse text-left text-sm">
+        <div role="region" aria-label="Tabel harga dasar" tabIndex={0} className="mt-4 max-w-full overflow-x-auto rounded-lg border border-border bg-card">
+          <table className="w-full min-w-[1100px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
                 <th className="w-10 px-3 py-2.5 text-center font-semibold">Pilih</th>
                 <th className="px-3 py-2.5 font-semibold">Kategori</th>
-                <th className="px-3 py-2.5 font-semibold">Item / Rincian</th>
+                <th className="min-w-60 px-3 py-2.5 font-semibold">Item / Rincian</th>
                 <th className="px-3 py-2.5 text-right font-semibold">Harga Dasar</th>
                 <th className="px-3 py-2.5 font-semibold">Satuan</th>
-                <th className="px-3 py-2.5 text-right font-semibold">Total ({pax} pax)</th>
+                <th className="px-3 py-2.5 text-right font-semibold">Total Dasar</th>
                 <th className="px-3 py-2.5 text-right font-semibold">Mark Up (+{markupPercent}%)</th>
                 <th className="px-3 py-2.5 text-right font-semibold">Aksi</th>
               </tr>
@@ -307,9 +342,10 @@ export default function TeamBasePrices() {
                 const isEditing = editingId === row.id;
                 const isSelected = activeSet.has(row.id);
                 const numericPrice = row.price === null ? null : Number(row.price);
-                const subtotal = basePriceSubtotal(numericPrice, row.unit, pax, crew);
+                const mcRow = isMcItem(row.item);
+                const subtotal = basePriceRowSubtotal(row, pax, crew, mc);
                 const markedUp = applyMarkup(subtotal, markupPercent);
-                const multiplierLabel = basePriceMultiplierLabel(row.unit, pax, crew);
+                const multiplierLabel = mcRow ? `× ${mcQuantity} MC (${Math.max(0, Math.floor(mc.men)) || 0} pria + ${Math.max(0, Math.floor(mc.women)) || 0} wanita)` : basePriceMultiplierLabel(row.unit, pax, crew);
 
                 if (isEditing) {
                   return (
@@ -368,7 +404,7 @@ export default function TeamBasePrices() {
                         <span className="italic text-muted-foreground">Belum diisi</span>
                       )}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">{row.unit || '—'}</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">{mcRow ? 'per MC' : row.unit || '—'}</td>
                     <td className="whitespace-nowrap px-3 py-3 text-right">
                       {!isSelected ? (
                         <span className="text-xs italic text-muted-foreground">Tidak dihitung</span>
@@ -406,8 +442,8 @@ export default function TeamBasePrices() {
             </tbody>
             <tfoot>
               <tr className="border-t border-border bg-muted/30 font-semibold">
-                <td colSpan={5} className="px-3 py-3 text-right">
-                  Total item terpilih ({pax} pax · TL {crew.people} orang × {crew.days} hari)
+                <td colSpan={5} className="px-3 py-3 text-right whitespace-normal">
+                  Total item terpilih ({pax} pax · TL {crew.people} orang × {crew.days} hari · MC {mcQuantity} orang)
                 </td>
                 <td className="whitespace-nowrap px-3 py-3 text-right">{teamCurrency(grandTotal)}</td>
                 <td className="whitespace-nowrap px-3 py-3 text-right text-primary">{teamCurrency(grandTotalMarkup)}</td>

@@ -5,9 +5,10 @@ const empty = () =>
   Object.fromEntries(BACKUP_TABLES.map((t) => [t, { rows: [], expected: 0 }])) as unknown as Record<BackupTable, BackupTableResult>;
 
 describe("backup", () => {
-  it("covers all 34 content tables including team workspace records", () => {
-    expect(BACKUP_TABLES).toHaveLength(34);
-    expect(new Set(BACKUP_TABLES).size).toBe(34);
+  it("covers all 35 content tables including team workspace records", () => {
+    expect(BACKUP_TABLES).toHaveLength(35);
+    expect(new Set(BACKUP_TABLES).size).toBe(35);
+    expect(BACKUP_TABLES).toContain("team_base_prices");
     expect(BACKUP_TABLES).toContain("team_payroll");
     expect(BACKUP_TABLES).toContain("team_certificates");
     expect(BACKUP_TABLES).toContain("media_archive");
@@ -30,7 +31,7 @@ describe("backup", () => {
     const file = buildBackupFile(ok);
     expect(file.summary.complete).toBe(true);
     expect(file.summary.totalRows).toBe(2);
-    expect(Object.keys(file.data)).toHaveLength(34);
+    expect(Object.keys(file.data)).toHaveLength(35);
 
     const partial = empty();
     partial.kuliner = { rows: [{ id: 1 }], expected: 3 };
@@ -65,5 +66,16 @@ describe("backup", () => {
     expect(parsed.events).toEqual([{ id: 1, title: "Acara" }]);
     expect(countBackupRows(parsed)).toBe(1);
     expect(() => parseBackupData({ format: "lain", version: 1, data: {} })).toThrow("Format atau versi backup tidak cocok");
+  });
+
+  it("preserves custom categories and empty base prices through backup and restore", () => {
+    const results = empty();
+    results.team_base_prices = { expected: 2, rows: [
+      { id: 'custom', category: 'Kategori sendiri', item: 'Konsumsi tambahan', price: 10_000, unit: 'per pax' },
+      { id: 'empty', category: 'Kategori sendiri', item: 'Belum ditentukan', price: null, unit: '' },
+    ] };
+    const backup = buildBackupFile(results);
+    expect(backup.summary.complete).toBe(true);
+    expect(parseBackupData(JSON.parse(JSON.stringify(backup))).team_base_prices).toEqual(results.team_base_prices.rows);
   });
 });

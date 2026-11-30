@@ -83,3 +83,7 @@ To bring the site's content and logins back, in this order:
    should open the workspace and `nempoadmin` should land on `/admin`.
 
 Tour and Travel's initial CMS content can be restored with `database/tour-travel-content.sql`; it preserves an existing page's saved edits.
+
+The 15 built-in activity base-price rows are preserved in `database/team-base-prices-content.sql`, including empty prices and per-person-per-day TL pay. Apply this data-only file with the database tool after a remix; it does not replace existing matching rows. Custom category changes remain database data, not an automatically updated code snapshot.
+
+For a complete copy including account password hashes, the owner exports through More → Database → Manage → Settings → Export data. Storage files must be downloaded separately through More → Storage; neither remix nor the database export carries storage files. Never embed credentials or personal records in public source code, and never promise that a new Cloud backend automatically imports this export.

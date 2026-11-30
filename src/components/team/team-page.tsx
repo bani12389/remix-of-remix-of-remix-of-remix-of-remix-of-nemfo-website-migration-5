@@ -58,13 +58,13 @@ export default function TeamPage() {
   }
 
   return <main className="team-page flex min-h-dvh flex-col bg-background text-foreground">
-    <header className="flex items-center justify-between gap-4 border-b border-border px-5 py-5 sm:px-10">
+    <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-border px-5 py-5 sm:px-10">
       <Button asChild variant="ghost" className="px-0 text-muted-foreground">
         <Link to="/"><ArrowLeft />Kembali ke Beranda</Link>
       </Button>
-      <img src="/Assets/Logo/nempo-new.webp" alt="Nempo Organizer" className="h-10 w-10 object-contain" />
+      <img src="/Assets/Logo/nempo-new.webp" alt="Nempo Organizer" className="h-10 w-10 shrink-0 object-contain" />
     </header>
-    <section className={`mx-auto flex w-full flex-1 flex-col justify-center ${member ? "max-w-[760px]" : "max-w-[440px]"} px-6 py-12 sm:py-20`}>
+    <section className={`mx-auto flex min-w-0 w-full flex-1 flex-col ${member ? "max-w-[1400px] py-8 sm:py-10" : "max-w-[440px] justify-center py-12 sm:py-20"} px-4 sm:px-6`}>
       <div className="mb-7 flex h-14 w-14 items-center justify-center rounded-lg bg-secondary text-secondary-foreground"><Users size={26} /></div>
       <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-muted-foreground"><span className="h-2 w-2 rounded-full bg-primary" />Ruang kerja bersama</div>
       <h1 className="text-4xl font-semibold leading-tight">Nempo Team<span className="text-primary">.</span></h1>

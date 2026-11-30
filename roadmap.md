@@ -1,5 +1,12 @@
 # Roadmap
 
+- [x] Sesuaikan pilihan MC dengan halaman klien: jumlah pria/wanita, harga per MC, dan total setelah mark up
+- [x] Periksa ulang TL dihitung per orang per hari, bukan jumlah peserta
+- [x] Kategori buatan sendiri langsung masuk tabel dan perhitungan otomatis sesuai satuan
+- [x] Sertakan 15 harga dasar yang aman dalam berkas pemulihan proyek tanpa password atau data pribadi
+- [x] Rapikan tampilan lembar kerja tim dan tabel harga di ponsel, tablet, dan desktop
+- [x] Hapus menu kalkulator Tour & Travel di tim; pertahankan halaman perjalanan klien
+- [ ] Pertahankan semua data dan file saat remix: memerlukan ekspor aman data beserta akun dari pemilik dan unduhan file penyimpanan; remix tidak menyalin isinya
 - [x] Tambahkan pilihan opsi hiburan (Opsi 1–4 / centang manual) dan kolom Mark up (%) pada tabel Harga Dasar di lembar kerja tim
 - [x] Hitung TL (tour leader) per orang per hari di tabel Harga Dasar: jumlah TL × hari kerja × gaji per orang, bukan dikalikan jumlah pax
 - [x] Masukkan daftar harga dasar kegiatan dari PDF ke lembar kerja tim secara rapi (harga kosong dibiarkan kosong dulu)

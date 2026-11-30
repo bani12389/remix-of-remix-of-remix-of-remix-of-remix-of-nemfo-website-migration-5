@@ -44,6 +44,9 @@
 .team-input::placeholder { color: var(--color-muted-foreground); }
 .team-input:focus { border-color: var(--color-ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-ring) 14%, transparent); }
 .team-input.pr-12 { padding-right: 48px; }
+.team-base-prices input.team-input[type="number"] { width: 100%; min-width: 0; height: 44px; }
+.team-base-prices table { font-variant-numeric: tabular-nums; }
+.team-base-prices td { overflow-wrap: anywhere; }
 
 :root { --pc-nav-accent: #087c70; --pc-nav-background: #dcf5ef; }
 .pc-page {

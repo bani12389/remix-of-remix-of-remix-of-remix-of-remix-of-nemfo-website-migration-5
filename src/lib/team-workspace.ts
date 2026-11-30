@@ -66,15 +66,44 @@ export function isEntertainmentItem(category: string, item: string) {
   return /hiburan/i.test(category) || /^(band|bajidor etnik|dangdut|akustik)$/i.test(item.trim());
 }
 
+export const TEAM_MC_FORMATIONS = [
+  { id: 'pria-2', name: 'Pria 2', men: 2, women: 0 },
+  { id: 'pria-wanita', name: 'Pria 1 + Wanita 1', men: 1, women: 1 },
+  { id: 'wanita-2', name: 'Wanita 2', men: 0, women: 2 },
+  { id: 'pria-1', name: 'Pria 1', men: 1, women: 0 },
+  { id: 'wanita-1', name: 'Wanita 1', men: 0, women: 1 },
+];
+export type McCount = { men: number; women: number };
+export function mcPeople(mc: McCount) {
+  const count = (value: number) => Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+  return count(mc.men) + count(mc.women);
+}
+export function isMcItem(item: string) {
+  return /\bmc\b|master\s+of\s+ceremon(?:y|ies)|pembawa acara/i.test(item);
+}
+export function basePriceRowSubtotal(
+  row: { item?: string; price: number | null; unit: string },
+  pax: number,
+  crew?: Partial<CrewCount>,
+  mc: McCount = { men: 1, women: 0 },
+) {
+  if (isMcItem(row.item ?? '')) {
+    if (row.price === null || !Number.isFinite(Number(row.price)) || Number(row.price) < 0) return null;
+    return Number(row.price) * mcPeople(mc);
+  }
+  return basePriceSubtotal(row.price === null ? null : Number(row.price), row.unit, pax, crew);
+}
+
 export function selectedBasePriceTotal(
-  rows: { id: string; price: number | null; unit: string }[],
+  rows: { id: string; item?: string; price: number | null; unit: string }[],
   selectedIds: Set<string>,
   pax: number,
   crew?: Partial<CrewCount>,
+  mc?: McCount,
 ) {
   return rows.reduce((sum, row) => {
     if (!selectedIds.has(row.id)) return sum;
-    return sum + (basePriceSubtotal(row.price === null ? null : Number(row.price), row.unit, pax, crew) ?? 0);
+    return sum + (basePriceRowSubtotal(row, pax, crew, mc) ?? 0);
   }, 0);
 }
 

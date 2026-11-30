@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { kpiProgress, payrollNet, teamCurrency, teamDate, TEAM_STATUS_LABELS, validateTeamFile } from '@/lib/team-workspace';
 import TeamBasePrices from './team-base-prices';
-import TeamTravelCalculator from './team-travel-calculator';
 
 type Row = Record<string, any>;
 type Field = { key: string; label: string; type?: 'text' | 'textarea' | 'date' | 'datetime' | 'month' | 'number' | 'person' | 'file'; options?: string[]; required?: boolean };
@@ -59,9 +58,8 @@ export default function TeamWorkspaceView() {
     <nav className="-mx-1 flex gap-1 overflow-x-auto pb-2" aria-label="Bagian ruang kerja">
       {SECTIONS.map(s => <Button key={s.id} size="sm" variant={s.id === active ? 'default' : 'ghost'} onClick={() => setActive(s.id)} className="shrink-0">{s.label}</Button>)}
       <Button size="sm" variant={active === 'base-prices' ? 'default' : 'ghost'} onClick={() => setActive('base-prices')} className="shrink-0">Harga Dasar</Button>
-      <Button size="sm" variant={active === 'travel' ? 'default' : 'ghost'} onClick={() => setActive('travel')} className="shrink-0">Tour & Travel</Button>
     </nav>
-    {active === 'travel' ? <TeamTravelCalculator /> : active === 'base-prices' ? <TeamBasePrices /> : section ? <SectionView key={section.id} section={section} people={people.data ?? []} name={name} /> : null}
+    {active === 'base-prices' ? <TeamBasePrices /> : section ? <SectionView key={section.id} section={section} people={people.data ?? []} name={name} /> : null}
   </div>;
 }
 

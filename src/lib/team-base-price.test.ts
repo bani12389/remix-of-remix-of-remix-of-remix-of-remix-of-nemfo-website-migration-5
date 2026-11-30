@@ -3,14 +3,32 @@ import {
   applyMarkup,
   basePriceMultiplierLabel,
   basePriceSubtotal,
+  basePriceRowSubtotal,
   crewCount,
   isEntertainmentItem,
   isPerPaxUnit,
   isPerPersonPerDayUnit,
+  TEAM_MC_FORMATIONS,
   selectedBasePriceTotal,
 } from './team-workspace';
 
 describe('basePriceSubtotal', () => {
+  it.each(TEAM_MC_FORMATIONS)('calculates MC formation $id per person instead of 150 pax', formation => {
+    const quantities: Record<string, number> = { 'pria-2': 2, 'pria-wanita': 2, 'wanita-2': 2, 'pria-1': 1, 'wanita-1': 1 };
+    expect(basePriceRowSubtotal({ item: 'MC', price: 500_000, unit: '' }, 150, undefined, formation)).toBe(500_000 * Number(quantities[formation.id]));
+  });
+
+  it('uses custom MC quantity in totals and markup without changing TL payroll', () => {
+    const rows = [{ id: 'mc', item: 'MC', price: 500_000, unit: 'per orang' }, { id: 'tl', item: 'TL', price: 250_000, unit: 'per orang per hari' }];
+    const total = selectedBasePriceTotal(rows, new Set(['mc', 'tl']), 150, { people: 6, days: 3 }, { men: 2, women: 1 });
+    expect(total).toBe(6_000_000);
+    expect(applyMarkup(total, 10)).toBe(6_600_000);
+  });
+
+  it('allows no MC and keeps an empty MC price empty', () => {
+    expect(basePriceRowSubtotal({ item: 'MC', price: 500_000, unit: '' }, 150, undefined, { men: 0, women: 0 })).toBe(0);
+    expect(basePriceRowSubtotal({ item: 'MC', price: null, unit: '' }, 150, undefined, { men: 1, women: 1 })).toBeNull();
+  });
   it('multiplies per pax and per orang items by 150 pax', () => {
     expect(isPerPaxUnit('per pax')).toBe(true);
     expect(isPerPaxUnit('per orang')).toBe(true);

@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Team base-price simulations use browser-safe row-aware math for participant, crew-day, and MC-formation quantities; why: MC and tour leaders must never inherit participant multipliers.
 - Public community applications and brand partnership proposals (the "Ajukan Kerja Sama" form on `/program`) must pass database-side field validation; site settings are admin-only, and public ticket reads require both an active ticket and an active parent event; why: direct Data API requests must not bypass form validation or reveal unpublished records.
 - CMS admin is granted only by the `on_auth_user_confirmed_grant_admin` trigger (verified email in `admin_allowlist`) or an existing admin; login takes email or admin alias (`src/apps/cms/lib/admin-login.ts`); why: migrated admins get new auth IDs and must prove email ownership.
 - Media pointers under `src/assets/` must be this project's own storage (re-upload via `lovable-assets create`); why: foreign pointers break once published.

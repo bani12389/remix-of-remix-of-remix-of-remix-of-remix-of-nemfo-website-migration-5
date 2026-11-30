@@ -1089,6 +1089,45 @@ export type Database = {
           },
         ]
       }
+      team_base_prices: {
+        Row: {
+          category: string
+          created_at: string
+          details: string
+          id: string
+          item: string
+          notes: string
+          price: number | null
+          sort_order: number
+          unit: string
+          updated_at: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          details?: string
+          id?: string
+          item: string
+          notes?: string
+          price?: number | null
+          sort_order?: number
+          unit?: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          details?: string
+          id?: string
+          item?: string
+          notes?: string
+          price?: number | null
+          sort_order?: number
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       team_certificates: {
         Row: {
           created_at: string

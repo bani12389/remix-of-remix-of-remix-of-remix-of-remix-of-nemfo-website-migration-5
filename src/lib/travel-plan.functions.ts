@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { ClientPackage } from './client-package';
 
 /** Returns a client travel plan only when its access code matches, so plans and prices never ship to browsers. */
 export const openTravelPlan = createServerFn({ method: "POST" })
@@ -8,8 +9,23 @@ export const openTravelPlan = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { findTravelPlan } = await import("./travel-plan-access.server");
     const plan = findTravelPlan(data.code);
-    if (!plan) await new Promise(r => setTimeout(r, 500));
-    return { plan };
+    if (plan) return { plan, clientPackage: null as ClientPackage | null };
+    const { createClient } = await import('@supabase/supabase-js');
+    const url = process.env['SUPABASE_URL'];
+    const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
+    if (!url || !key) throw new Error('Layanan belum tersedia.');
+    const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: (input, init) => {
+      const headers = new Headers(init?.headers);
+      if (key.startsWith('sb_') && headers.get('Authorization') === `Bearer ${key}`) headers.delete('Authorization');
+      headers.set('apikey', key);
+      return fetch(input, { ...init, headers });
+    } } });
+    const { data: packages, error } = await client.rpc('open_team_client_package', { code: data.code.trim() });
+    if (error) throw new Error('Paket belum dapat dibuka.');
+    const saved = packages?.[0];
+    const clientPackage: ClientPackage | null = saved ? { id: saved.id, name: saved.name, client: saved.client, pax: saved.pax, total: Number(saved.total), facilities: saved.facilities } : null;
+    if (!clientPackage) await new Promise(r => setTimeout(r, 500));
+    return { plan: null, clientPackage };
   });
 
 /** Team calculator data: client plans with costs, only for signed-in active team members. */

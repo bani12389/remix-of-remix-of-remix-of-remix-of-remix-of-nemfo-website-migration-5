@@ -4,6 +4,9 @@ import landscapeUrl from "@/assets/tour-travel-landscape.webp";
 import { Button } from "@/components/ui/button";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel";
 import { openTravelPlan } from "@/lib/travel-plan.functions";
+import { useServerFn } from '@tanstack/react-start';
+import ClientPackageView from './client-package-view';
+import type { ClientPackage } from '@/lib/client-package';
 import { packageContents, packageTotal, packagePayment, packageSummaryLines, summaryRowCount, type TravelPlan } from "@/lib/travel-plan-cost";
 
 const rp = (n: number) => "Rp " + n.toLocaleString("id-ID");
@@ -11,26 +14,28 @@ const rp = (n: number) => "Rp " + n.toLocaleString("id-ID");
 export function ClientPlan() {
   const [code, setCode] = useState("");
   const [plan, setPlan] = useState<TravelPlan | null>(null);
+  const [clientPackage, setClientPackage] = useState<ClientPackage | null>(null);
+  const openPlan = useServerFn(openTravelPlan);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setError("");
-    try { const r = await openTravelPlan({ data: { code } }); if (r.plan) setPlan(r.plan); else setError("Kode tidak cocok. Tanyakan kode ke tim Nempo."); }
+    try { const r = await openPlan({ data: { code } }); if (r.plan) setPlan(r.plan); else if (r.clientPackage) setClientPackage(r.clientPackage); else setError("Kode tidak cocok. Tanyakan kode ke tim Nempo."); }
     catch { setError("Gagal membuka. Coba lagi."); } finally { setBusy(false); }
   };
 
-  return <section id="travel-klien" className="mx-auto min-h-[70vh] max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
-    <p className="flex items-center gap-2 text-xs font-bold tracking-wide text-primary">{plan ? <LockOpen className="size-4" /> : <Lock className="size-4" />}RENCANA & HARGA KLIEN</p>
-    {!plan ? <div className="mt-3 max-w-xl">
+  return <section id="travel-klien" data-no-deer className="mx-auto min-h-[70vh] max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
+    <p className="flex items-center gap-2 text-xs font-bold tracking-wide text-primary">{plan || clientPackage ? <LockOpen className="size-4" /> : <Lock className="size-4" />}RENCANA & HARGA KLIEN</p>
+    {!plan && !clientPackage ? <div className="mt-3 max-w-xl">
       <h2 className="tp-title text-3xl sm:text-4xl">Perencanaan dan harga khusus klien</h2>
       <p className="mt-3 text-sm leading-6 text-muted-foreground">Halaman ini hanya untuk klien yang sudah berkonsultasi. Masukkan kode akses dari tim Nempo.</p>
       <form onSubmit={submit} className="mt-5 flex gap-2">
         <label htmlFor="travel-code" className="sr-only">Kode akses</label>
-        <input id="travel-code" inputMode="numeric" autoComplete="off" maxLength={40} value={code} onChange={e => setCode(e.target.value)} placeholder="Kode akses" className="min-h-12 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-base" />
+        <input id="travel-code" autoComplete="off" maxLength={40} value={code} onChange={e => setCode(e.target.value)} placeholder="Kode akses" className="min-h-12 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-base" />
         <Button type="submit" size="lg" disabled={busy || !code.trim()}>{busy ? "Membuka…" : "Buka"}</Button>
       </form>
       {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
-    </div> : <PlanView plan={plan} />}
+    </div> : clientPackage ? <ClientPackageView value={clientPackage} /> : plan ? <PlanView plan={plan} /> : null}
   </section>;
 }
 

@@ -1169,6 +1169,42 @@ export type Database = {
           },
         ]
       }
+      team_client_packages: {
+        Row: {
+          access_hash: string
+          active: boolean
+          client: string
+          created_at: string
+          facilities: Json
+          id: string
+          name: string
+          pax: number
+          total: number
+        }
+        Insert: {
+          access_hash: string
+          active?: boolean
+          client: string
+          created_at?: string
+          facilities: Json
+          id?: string
+          name: string
+          pax: number
+          total: number
+        }
+        Update: {
+          access_hash?: string
+          active?: boolean
+          client?: string
+          created_at?: string
+          facilities?: Json
+          id?: string
+          name?: string
+          pax?: number
+          total?: number
+        }
+        Relationships: []
+      }
       team_documents: {
         Row: {
           category: string
@@ -1721,6 +1757,17 @@ export type Database = {
       hidden_portfolio_event_keys: { Args: never; Returns: string[] }
       is_team_manager: { Args: never; Returns: boolean }
       is_team_member: { Args: never; Returns: boolean }
+      open_team_client_package: {
+        Args: { code: string }
+        Returns: {
+          client: string
+          facilities: Json
+          id: string
+          name: string
+          pax: number
+          total: number
+        }[]
+      }
     }
     Enums: {
       app_role: "admin"

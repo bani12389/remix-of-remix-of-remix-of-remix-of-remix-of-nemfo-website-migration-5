@@ -4,6 +4,7 @@ import { Check, LoaderCircle, Pencil, Plus, Tag, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
+import TeamPackageEditor from './team-package-editor';
 import { applyMarkup, basePriceMultiplierLabel, basePriceRowSubtotal, crewCount, isEntertainmentItem, isMcItem, mcPeople, selectedBasePriceTotal, teamCurrency, TEAM_CREW_DEFAULT, TEAM_MC_FORMATIONS } from '@/lib/team-workspace';
 
 type BasePriceRow = {
@@ -177,9 +178,9 @@ export default function TeamBasePrices() {
             <Tag className="size-5" />
           </span>
           <div className="min-w-0">
-            <h2 className="text-xl font-semibold">Harga Dasar Kegiatan</h2>
+            <h2 className="text-xl font-semibold">Penyusunan Paket</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Daftar harga dasar kebutuhan kegiatan tim. Harga yang kosong bisa diisi kapan saja.
+              Layanan kegiatan dan anggaran paket.
             </p>
           </div>
         </div>
@@ -453,6 +454,7 @@ export default function TeamBasePrices() {
           </table>
         </div>
       )}
+      {!query.isLoading && !query.isError && rows.length > 0 && <TeamPackageEditor rows={rows.filter(row => activeSet.has(row.id))} pax={pax} crew={crew} mc={mc} markup={markupPercent} />}
     </section>
   );
 }

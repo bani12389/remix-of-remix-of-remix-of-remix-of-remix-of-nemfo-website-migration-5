@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Ubah Harga Dasar menjadi Penyusunan Paket dan simpan nama paket serta total setelah mark up
+- [x] Hubungkan paket tersimpan ke halaman klien dengan fasilitas lengkap, tanpa rincian harga internal
 - [x] Sesuaikan pilihan MC dengan halaman klien: jumlah pria/wanita, harga per MC, dan total setelah mark up
 - [x] Periksa ulang TL dihitung per orang per hari, bukan jumlah peserta
 - [x] Kategori buatan sendiri langsung masuk tabel dan perhitungan otomatis sesuai satuan

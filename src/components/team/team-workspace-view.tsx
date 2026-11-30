@@ -57,7 +57,7 @@ export default function TeamWorkspaceView() {
   return <div className="mt-2">
     <nav className="-mx-1 flex gap-1 overflow-x-auto pb-2" aria-label="Bagian ruang kerja">
       {SECTIONS.map(s => <Button key={s.id} size="sm" variant={s.id === active ? 'default' : 'ghost'} onClick={() => setActive(s.id)} className="shrink-0">{s.label}</Button>)}
-      <Button size="sm" variant={active === 'base-prices' ? 'default' : 'ghost'} onClick={() => setActive('base-prices')} className="shrink-0">Harga Dasar</Button>
+      <Button size="sm" variant={active === 'base-prices' ? 'default' : 'ghost'} onClick={() => setActive('base-prices')} className="shrink-0">Penyusunan Paket</Button>
     </nav>
     {active === 'base-prices' ? <TeamBasePrices /> : section ? <SectionView key={section.id} section={section} people={people.data ?? []} name={name} /> : null}
   </div>;

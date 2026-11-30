@@ -37,6 +37,7 @@ export const BACKUP_TABLES = [
   "team_payroll",
   "team_certificates",
   "team_base_prices",
+  "team_client_packages",
   "transportasi",
   "vouchers",
   "wisata",

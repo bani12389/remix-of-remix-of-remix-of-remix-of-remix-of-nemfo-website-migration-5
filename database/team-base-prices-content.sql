@@ -50,3 +50,11 @@ WHERE NOT EXISTS (
   SELECT 1 FROM public.team_base_prices p
   WHERE p.category = v.category AND p.item = v.item AND p.details = v.details
 );
+
+-- Keep the owner's accommodation brief with existing and restored hotel rows.
+-- This is descriptive only: do not change quoted prices or infer extra nights.
+UPDATE public.team_base_prices
+SET notes = rtrim(split_part(notes, ' Keterangan paket:', 1)) ||
+    ' Keterangan paket: 6 kamar personal; 144 peserta sharing. Jadwal Desember 2026: tanggal 17 malam menginap; tanggal 18 sarapan, makan siang, gala dinner; tanggal 19 sarapan.',
+    updated_at = now()
+WHERE category = 'Akomodasi · Sabda Alam';

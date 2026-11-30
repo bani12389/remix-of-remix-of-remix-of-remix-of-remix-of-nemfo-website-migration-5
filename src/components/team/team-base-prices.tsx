@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import TeamPackageEditor from './team-package-editor';
-import { applyMarkup, basePriceMultiplierLabel, basePriceRowSubtotal, busCount, crewCount, isDecorationItem, isEntertainmentItem, isMcItem, isPerBusPerDayUnit, mcPeople, selectedBasePriceTotal, teamCurrency, TEAM_BUS_DEFAULT, TEAM_CREW_DEFAULT, TEAM_MC_FORMATIONS } from '@/lib/team-workspace';
+import { applyMarkup, basePriceMultiplierLabel, basePriceRowSubtotal, busCount, crewCount, isDecorationItem, isEntertainmentItem, isMcItem, isPerBusPerDayUnit, mcPeople, packageParticipantCount, selectedBasePriceTotal, teamCurrency, TEAM_BUS_DEFAULT, TEAM_CREW_DEFAULT, TEAM_MC_FORMATIONS } from '@/lib/team-workspace';
 
 type BasePriceRow = {
   id: string;
@@ -28,7 +28,8 @@ function parseOptionalPrice(raw: string): number | null {
 
 export default function TeamBasePrices() {
   const qc = useQueryClient();
-  const [paxInput, setPaxInput] = useState('150');
+  const [personalRoomsInput, setPersonalRoomsInput] = useState('6');
+  const [sharingInput, setSharingInput] = useState('144');
   const [markupInput, setMarkupInput] = useState('10');
   const [tlPeopleInput, setTlPeopleInput] = useState(String(TEAM_CREW_DEFAULT.people));
   const [tlDaysInput, setTlDaysInput] = useState(String(TEAM_CREW_DEFAULT.days));
@@ -83,8 +84,7 @@ export default function TeamBasePrices() {
   }, [query.data]);
 
   const activeSet = selectedIds ?? new Set<string>();
-  const parsedPax = Number(paxInput);
-  const pax = Number.isFinite(parsedPax) && parsedPax > 0 ? Math.min(2000, Math.floor(parsedPax)) : 150;
+  const pax = packageParticipantCount(Number(personalRoomsInput), Number(sharingInput));
   const parsedMarkup = Number(markupInput);
   const markupPercent = Number.isFinite(parsedMarkup) && markupInput.trim() !== '' && parsedMarkup >= 0 ? Math.min(200, parsedMarkup) : 0;
   const crew = crewCount({ people: Number(tlPeopleInput), days: Number(tlDaysInput) });
@@ -210,6 +210,29 @@ export default function TeamBasePrices() {
 
       {!query.isLoading && rows.length > 0 && (
         <div className="mt-4 space-y-4 border-y border-border py-4">
+          <section aria-label="Keterangan umum paket" className="space-y-3 border-b border-border pb-4">
+            <h3 className="font-semibold">Keterangan umum paket</h3>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+              <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
+                Kamar personal:
+                <input type="number" inputMode="numeric" min={0} max={2000} step={1} value={personalRoomsInput} onChange={e => setPersonalRoomsInput(e.target.value)} className="team-input h-9 px-2.5 text-right" />
+                <span className="text-xs font-normal text-muted-foreground">1 peserta per kamar</span>
+              </label>
+              <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
+                Peserta sharing:
+                <input type="number" inputMode="numeric" min={0} max={2000} step={1} value={sharingInput} onChange={e => setSharingInput(e.target.value)} className="team-input h-9 px-2.5 text-right" />
+              </label>
+              <div className="col-span-2 min-w-0 lg:col-span-1">
+                <p className="text-sm font-semibold">Total peserta</p>
+                <p className="mt-1 text-xl font-semibold text-primary">{pax} pax</p>
+              </div>
+            </div>
+            <dl className="grid gap-2 text-sm sm:grid-cols-[auto_minmax(0,1fr)]">
+              <dt className="font-semibold">17 Desember 2026</dt><dd className="text-muted-foreground">Malam menginap</dd>
+              <dt className="font-semibold">18 Desember 2026</dt><dd className="text-muted-foreground">Sarapan, makan siang, gala dinner</dd>
+              <dt className="font-semibold">19 Desember 2026</dt><dd className="text-muted-foreground">Sarapan</dd>
+            </dl>
+          </section>
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground">
               {rows.length} item · {pricedCount} sudah ada harga · {emptyCount} belum diisi
@@ -217,7 +240,7 @@ export default function TeamBasePrices() {
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <label className="grid min-w-0 gap-1.5 text-sm">
                 <span className="font-semibold">Jumlah pax:</span>
-                <input type="number" inputMode="numeric" min={1} max={2000} value={paxInput} onChange={(e) => setPaxInput(e.target.value)} className="team-input h-9 w-24 px-2.5 text-right" />
+                <input type="number" readOnly value={pax} className="team-input h-9 w-24 px-2.5 text-right" />
               </label>
               <label className="grid min-w-0 gap-1.5 text-sm">
                 <span className="font-semibold">Mark up (%):</span>

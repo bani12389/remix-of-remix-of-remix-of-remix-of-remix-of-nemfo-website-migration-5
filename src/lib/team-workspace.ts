@@ -22,6 +22,12 @@ export function teamDate(value: unknown, withTime = false) {
 }
 export function teamCurrency(value: number) { return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value); }
 
+/** Personal rooms hold one participant; sharing is a participant count, not rooms. */
+export function packageParticipantCount(personalRooms: number, sharingParticipants: number) {
+  const count = (value: number) => Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+  return Math.min(2000, Math.max(1, count(personalRooms) + count(sharingParticipants)));
+}
+
 /** Tour leader headcount and working days used by per-person-per-day rows. */
 export type CrewCount = { people: number; days: number };
 export const TEAM_CREW_DEFAULT: CrewCount = { people: 6, days: 3 };

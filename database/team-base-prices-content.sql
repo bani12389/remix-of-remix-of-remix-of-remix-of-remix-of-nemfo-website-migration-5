@@ -51,10 +51,9 @@ WHERE NOT EXISTS (
   WHERE p.category = v.category AND p.item = v.item AND p.details = v.details
 );
 
--- Keep the owner's accommodation brief with existing and restored hotel rows.
--- This is descriptive only: do not change quoted prices or infer extra nights.
+-- The package-wide brief belongs above the calculator, not on a hotel offer.
+-- Remove the mistakenly attached brief without changing Sabda Alam availability.
 UPDATE public.team_base_prices
-SET notes = rtrim(split_part(notes, ' Keterangan paket:', 1)) ||
-    ' Keterangan paket: 6 kamar personal; 144 peserta sharing. Jadwal Desember 2026: tanggal 17 malam menginap; tanggal 18 sarapan, makan siang, gala dinner; tanggal 19 sarapan.',
+SET notes = rtrim(split_part(notes, ' Keterangan paket:', 1)),
     updated_at = now()
-WHERE category = 'Akomodasi · Sabda Alam';
+WHERE category = 'Akomodasi · Sabda Alam' AND notes LIKE '% Keterangan paket:%';

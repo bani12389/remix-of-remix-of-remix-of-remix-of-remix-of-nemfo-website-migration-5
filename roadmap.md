@@ -1,5 +1,8 @@
 # Roadmap
 
+- [ ] Pindahkan keterangan umum paket di atas pengali; personal + sharing menghitung pax; Sabda Alam tetap tersedia 16–18 Desember.
+- [x] Pertahankan harga dan hitungan Sabda Alam sesuai kiriman; jangan ubah jumlah malam dari jadwal umum.
+
 - [x] Tambahkan big bus non-legrest Rp4.750.000 per bus per hari, kebutuhan 3 bus, pengali hari dan total paket klien konsisten.
 
 - [x] Ubah Harga Dasar menjadi Penyusunan Paket dan simpan nama paket serta total setelah mark up

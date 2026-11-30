@@ -5,6 +5,7 @@ import {
   basePriceSubtotal,
   basePriceRowSubtotal,
   crewCount,
+  isDecorationItem,
   isEntertainmentItem,
   isPerPaxUnit,
   isPerPersonPerDayUnit,
@@ -67,8 +68,7 @@ describe('basePriceSubtotal', () => {
     expect(basePriceMultiplierLabel('paket', 150)).toBeNull();
   });
 
-  it('identifies entertainment options and sums only selected rows', () => {
-    expect(isEntertainmentItem('Gala Dinner', 'Band')).toBe(true);
+  it('identifies entertainment options and sums only selected rows', () => {    expect(isEntertainmentItem('Gala Dinner', 'Band')).toBe(true);
     expect(isEntertainmentItem('Gala Dinner', 'Bajidor Etnik')).toBe(true);
     expect(isEntertainmentItem('Gala Dinner', 'Dangdut')).toBe(true);
     expect(isEntertainmentItem('Hiburan', 'Akustik')).toBe(true);
@@ -81,6 +81,24 @@ describe('basePriceSubtotal', () => {
     ];
     expect(selectedBasePriceTotal(rows, new Set(['rafting', 'band']), 150)).toBe(43_500_000);
     expect(selectedBasePriceTotal(rows, new Set(['rafting', 'akustik']), 150)).toBe(40_500_000);
+  });
+
+  it('treats decoration as a one-of choice at its flat package price', () => {
+    expect(isDecorationItem('Gala Dinner', 'Dekorasi Simpel')).toBe(true);
+    expect(isDecorationItem('Gala Dinner', 'Dekorasi Oke')).toBe(true);
+    expect(isDecorationItem('Gala Dinner', 'Band')).toBe(false);
+    expect(isDecorationItem('Aktivitas', 'Rafting')).toBe(false);
+    expect(isEntertainmentItem('Gala Dinner', 'Dekorasi Simpel')).toBe(false);
+
+    const rows = [
+      { id: 'rafting', item: 'Rafting', price: 250_000, unit: 'per pax' },
+      { id: 'simpel', item: 'Dekorasi Simpel', price: 2_500_000, unit: 'paket' },
+      { id: 'oke', item: 'Dekorasi Oke', price: 5_000_000, unit: 'paket' },
+    ];
+    expect(selectedBasePriceTotal(rows, new Set(['rafting', 'simpel']), 150)).toBe(40_000_000);
+    expect(selectedBasePriceTotal(rows, new Set(['rafting', 'oke']), 150)).toBe(42_500_000);
+    expect(selectedBasePriceTotal(rows, new Set(['rafting']), 150)).toBe(37_500_000);
+    expect(applyMarkup(42_500_000, 10)).toBe(46_750_000);
   });
 
   it('includes tour leader payroll in the selected total', () => {

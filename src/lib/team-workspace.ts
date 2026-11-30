@@ -66,6 +66,11 @@ export function isEntertainmentItem(category: string, item: string) {
   return /hiburan/i.test(category) || /^(band|bajidor etnik|dangdut|akustik)$/i.test(item.trim());
 }
 
+/** Decoration rows are alternatives: a package picks one of them, never all. */
+export function isDecorationItem(category: string, item: string) {
+  return /dekorasi/i.test(category) || /dekorasi/i.test(item);
+}
+
 export const TEAM_MC_FORMATIONS = [
   { id: 'pria-2', name: 'Pria 2', men: 2, women: 0 },
   { id: 'pria-wanita', name: 'Pria 1 + Wanita 1', men: 1, women: 1 },

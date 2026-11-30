@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import TeamPackageEditor from './team-package-editor';
-import { applyMarkup, basePriceMultiplierLabel, basePriceRowSubtotal, crewCount, isEntertainmentItem, isMcItem, mcPeople, selectedBasePriceTotal, teamCurrency, TEAM_CREW_DEFAULT, TEAM_MC_FORMATIONS } from '@/lib/team-workspace';
+import { applyMarkup, basePriceMultiplierLabel, basePriceRowSubtotal, crewCount, isDecorationItem, isEntertainmentItem, isMcItem, mcPeople, selectedBasePriceTotal, teamCurrency, TEAM_CREW_DEFAULT, TEAM_MC_FORMATIONS } from '@/lib/team-workspace';
 
 type BasePriceRow = {
   id: string;
@@ -58,6 +58,7 @@ export default function TeamBasePrices() {
 
   const rows = query.data ?? [];
   const entertainmentRows = rows.filter((r) => isEntertainmentItem(r.category, r.item));
+  const decorationRows = rows.filter((r) => !isEntertainmentItem(r.category, r.item) && isDecorationItem(r.category, r.item));
 
   useEffect(() => {
     if (!query.data) return;
@@ -67,8 +68,13 @@ export default function TeamBasePrices() {
     setSelectedIds(previous => {
       const next = new Set([...(previous ?? [])].filter(id => currentIds.has(id)));
       const firstEntertainment = previous === null ? query.data?.find(row => isEntertainmentItem(row.category, row.item))?.id : undefined;
+      const firstDecoration = previous === null ? query.data?.find(row => isDecorationItem(row.category, row.item))?.id : undefined;
       for (const row of newRows) {
-        if (!isEntertainmentItem(row.category, row.item) || row.id === firstEntertainment) next.add(row.id);
+        const entertainment = isEntertainmentItem(row.category, row.item);
+        const decoration = !entertainment && isDecorationItem(row.category, row.item);
+        if (entertainment) { if (row.id === firstEntertainment) next.add(row.id); }
+        else if (decoration) { if (row.id === firstDecoration) next.add(row.id); }
+        else next.add(row.id);
       }
       return next;
     });
@@ -100,6 +106,15 @@ export default function TeamBasePrices() {
     setSelectedIds((prev) => {
       const next = new Set(prev ?? []);
       for (const ent of entertainmentRows) next.delete(ent.id);
+      if (chosenId) next.add(chosenId);
+      return next;
+    });
+  }
+
+  function pickDecoration(chosenId: string | null) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev ?? []);
+      for (const dec of decorationRows) next.delete(dec.id);
       if (chosenId) next.add(chosenId);
       return next;
     });
@@ -255,6 +270,24 @@ export default function TeamBasePrices() {
                 })}
                 <Button type="button" size="sm" variant={entertainmentRows.every((e) => !activeSet.has(e.id)) ? 'default' : 'ghost'} onClick={() => pickEntertainment(null)}>
                   Tanpa hiburan
+                </Button>
+              </div>
+            </div>
+          )}
+          {decorationRows.length > 0 && (
+            <div className="border-t border-border pt-3">
+              <p className="mb-2 text-xs font-semibold text-muted-foreground">Pilih opsi dekorasi (atau centang manual di tabel):</p>
+              <div className="flex flex-wrap gap-1.5">
+                {decorationRows.map((dec, idx) => {
+                  const active = activeSet.has(dec.id);
+                  return (
+                    <Button key={dec.id} type="button" size="sm" variant={active ? 'default' : 'outline'} onClick={() => pickDecoration(dec.id)}>
+                      Opsi {idx + 1}: {dec.item}
+                    </Button>
+                  );
+                })}
+                <Button type="button" size="sm" variant={decorationRows.every((d) => !activeSet.has(d.id)) ? 'default' : 'ghost'} onClick={() => pickDecoration(null)}>
+                  Tanpa dekorasi
                 </Button>
               </div>
             </div>

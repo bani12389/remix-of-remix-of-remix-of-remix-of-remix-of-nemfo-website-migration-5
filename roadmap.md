@@ -10,6 +10,7 @@
 - [x] Hapus menu kalkulator Tour & Travel di tim; pertahankan halaman perjalanan klien
 - [ ] Pertahankan semua data dan file saat remix: memerlukan ekspor aman data beserta akun dari pemilik dan unduhan file penyimpanan; remix tidak menyalin isinya
 - [x] Tambahkan pilihan opsi hiburan (Opsi 1–4 / centang manual) dan kolom Mark up (%) pada tabel Harga Dasar di lembar kerja tim
+- [x] Tambahkan pilihan dekorasi (Dekorasi Simpel Rp 2.500.000 / Dekorasi Oke Rp 5.000.000 / Tanpa dekorasi) yang ikut menghitung total paket
 - [x] Hitung TL (tour leader) per orang per hari di tabel Harga Dasar: jumlah TL × hari kerja × gaji per orang, bukan dikalikan jumlah pax
 - [x] Masukkan daftar harga dasar kegiatan dari PDF ke lembar kerja tim secara rapi (harga kosong dibiarkan kosong dulu)
 - [x] Ganti foto banner layanan utama dengan suasana alami sesuai layanan; pertahankan Kalamuda, Pasanggiri, dan Pasar Seni

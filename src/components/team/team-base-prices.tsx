@@ -4,7 +4,7 @@ import { Check, LoaderCircle, Pencil, Plus, Tag, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
-import { teamCurrency } from '@/lib/team-workspace';
+import { basePriceSubtotal, isPerPaxUnit, teamCurrency } from '@/lib/team-workspace';
 
 type BasePriceRow = {
   id: string;
@@ -27,6 +27,7 @@ function parseOptionalPrice(raw: string): number | null {
 
 export default function TeamBasePrices() {
   const qc = useQueryClient();
+  const [paxInput, setPaxInput] = useState('150');
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -48,15 +49,11 @@ export default function TeamBasePrices() {
   });
 
   const rows = query.data ?? [];
+  const parsedPax = Number(paxInput);
+  const pax = Number.isFinite(parsedPax) && parsedPax > 0 ? Math.min(2000, Math.floor(parsedPax)) : 150;
   const pricedCount = rows.filter((r) => r.price !== null).length;
   const emptyCount = rows.length - pricedCount;
-
-  const groups: { category: string; items: BasePriceRow[] }[] = [];
-  for (const row of rows) {
-    const existing = groups.find((g) => g.category === row.category);
-    if (existing) existing.items.push(row);
-    else groups.push({ category: row.category, items: [row] });
-  }
+  const grandTotal = rows.reduce((sum, row) => sum + (basePriceSubtotal(row.price === null ? null : Number(row.price), row.unit, pax) ?? 0), 0);
 
   const refresh = () => qc.invalidateQueries({ queryKey: ['team', 'team_base_prices'] });
 
@@ -144,9 +141,15 @@ export default function TeamBasePrices() {
       </div>
 
       {!query.isLoading && rows.length > 0 && (
-        <p className="mt-3 text-xs text-muted-foreground">
-          {rows.length} item · {pricedCount} sudah ada harga · {emptyCount} belum diisi
-        </p>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3">
+          <p className="text-xs text-muted-foreground">
+            {rows.length} item · {pricedCount} sudah ada harga · {emptyCount} belum diisi
+          </p>
+          <label className="flex items-center gap-2 text-sm">
+            <span className="font-semibold">Jumlah pax:</span>
+            <input type="number" inputMode="numeric" min={1} max={2000} value={paxInput} onChange={(e) => setPaxInput(e.target.value)} className="team-input h-9 w-24 px-2.5 text-right" />
+          </label>
+        </div>
       )}
 
       {adding && (
@@ -199,89 +202,122 @@ export default function TeamBasePrices() {
         </p>
       )}
 
-      {!query.isLoading && !query.isError && groups.length === 0 && (
+      {!query.isLoading && !query.isError && rows.length === 0 && (
         <p className="mt-6 text-sm text-muted-foreground">Belum ada data harga dasar. Tekan Tambah untuk mengisi.</p>
       )}
 
-      <div className="mt-5 space-y-5">
-        {groups.map((group) => (
-          <div key={group.category} className="overflow-hidden rounded-lg border border-border bg-card">
-            <div className="border-b border-border bg-muted/40 px-4 py-2.5">
-              <h3 className="text-sm font-semibold">{group.category}</h3>
-            </div>
-            <ul className="divide-y divide-border">
-              {group.items.map((row) => {
+      {!query.isLoading && !query.isError && rows.length > 0 && (
+        <div className="mt-4 overflow-x-auto rounded-lg border border-border bg-card">
+          <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+            <thead>
+              <tr className="border-b border-border bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
+                <th className="px-3 py-2.5 font-semibold">Kategori</th>
+                <th className="px-3 py-2.5 font-semibold">Item / Rincian</th>
+                <th className="px-3 py-2.5 text-right font-semibold">Harga Dasar</th>
+                <th className="px-3 py-2.5 font-semibold">Satuan</th>
+                <th className="px-3 py-2.5 text-right font-semibold">Total ({pax} pax)</th>
+                <th className="px-3 py-2.5 text-right font-semibold">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {rows.map((row) => {
                 const showDetails = row.details && row.details.toLowerCase() !== row.item.toLowerCase();
                 const isEditing = editingId === row.id;
+                const numericPrice = row.price === null ? null : Number(row.price);
+                const subtotal = basePriceSubtotal(numericPrice, row.unit, pax);
+                const multiplied = numericPrice !== null && isPerPaxUnit(row.unit);
+
+                if (isEditing) {
+                  return (
+                    <tr key={row.id} className="bg-muted/20">
+                      <td colSpan={6} className="p-3">
+                        <div className="space-y-3">
+                          <p className="text-sm font-semibold">
+                            {row.category} · {row.item}
+                            {showDetails ? ` — ${row.details}` : ''}
+                          </p>
+                          <div className="grid gap-3 sm:grid-cols-3">
+                            <label className="block">
+                              <span className="mb-1 block text-xs font-semibold text-muted-foreground">Harga dasar (Rp)</span>
+                              <input type="number" inputMode="numeric" min={0} step="1" value={editPrice} onChange={(e) => setEditPrice(e.target.value)} placeholder="Kosongkan jika belum ada" className="team-input" />
+                            </label>
+                            <label className="block">
+                              <span className="mb-1 block text-xs font-semibold text-muted-foreground">Satuan</span>
+                              <input value={editUnit} onChange={(e) => setEditUnit(e.target.value)} placeholder="mis. per pax, paket, per hari" className="team-input" />
+                            </label>
+                            <label className="block">
+                              <span className="mb-1 block text-xs font-semibold text-muted-foreground">Catatan</span>
+                              <input value={editNotes} onChange={(e) => setEditNotes(e.target.value)} className="team-input" />
+                            </label>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button size="sm" disabled={busy} onClick={() => saveEdit(row.id)}>
+                              <Check className="size-4" />
+                              Simpan
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={() => setEditingId(null)}>
+                              <X className="size-4" />
+                              Batal
+                            </Button>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                }
+
                 return (
-                  <li key={row.id} className="px-4 py-3">
-                    {isEditing ? (
-                      <div className="space-y-3">
-                        <p className="text-sm font-semibold">
-                          {row.item}
-                          {showDetails ? ` — ${row.details}` : ''}
-                        </p>
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          <label className="block">
-                            <span className="mb-1 block text-xs font-semibold text-muted-foreground">Harga dasar (Rp)</span>
-                            <input type="number" inputMode="numeric" min={0} step="1" value={editPrice} onChange={(e) => setEditPrice(e.target.value)} placeholder="Kosongkan jika belum ada" className="team-input" />
-                          </label>
-                          <label className="block">
-                            <span className="mb-1 block text-xs font-semibold text-muted-foreground">Satuan</span>
-                            <input value={editUnit} onChange={(e) => setEditUnit(e.target.value)} placeholder="mis. per pax, paket, per hari" className="team-input" />
-                          </label>
+                  <tr key={row.id} className="align-top">
+                    <td className="whitespace-nowrap px-3 py-3 font-medium text-muted-foreground">{row.category}</td>
+                    <td className="px-3 py-3">
+                      <p className="font-semibold text-foreground">{row.item}</p>
+                      {showDetails && <p className="mt-0.5 text-xs text-muted-foreground">{row.details}</p>}
+                      {row.notes && <p className="mt-0.5 text-xs text-muted-foreground">{row.notes}</p>}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right">
+                      {numericPrice !== null ? (
+                        <span className="font-medium">{teamCurrency(numericPrice)}</span>
+                      ) : (
+                        <span className="italic text-muted-foreground">Belum diisi</span>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">{row.unit || '—'}</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right">
+                      {subtotal !== null ? (
+                        <div>
+                          <p className="font-semibold text-foreground">{teamCurrency(subtotal)}</p>
+                          {multiplied && <p className="text-xs text-muted-foreground">× {pax} pax</p>}
                         </div>
-                        <label className="block">
-                          <span className="mb-1 block text-xs font-semibold text-muted-foreground">Catatan</span>
-                          <input value={editNotes} onChange={(e) => setEditNotes(e.target.value)} className="team-input" />
-                        </label>
-                        <div className="flex gap-2">
-                          <Button size="sm" disabled={busy} onClick={() => saveEdit(row.id)}>
-                            <Check className="size-4" />
-                            Simpan
-                          </Button>
-                          <Button size="sm" variant="ghost" onClick={() => setEditingId(null)}>
-                            <X className="size-4" />
-                            Batal
-                          </Button>
-                        </div>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2 text-right">
+                      <div className="inline-flex items-center">
+                        <Button size="icon" variant="ghost" aria-label={`Ubah ${row.item}`} onClick={() => startEdit(row)}>
+                          <Pencil className="size-4" />
+                        </Button>
+                        <Button size="icon" variant="ghost" aria-label={`Hapus ${row.item}`} onClick={() => handleDelete(row.id)} className="text-muted-foreground">
+                          <Trash2 className="size-4" />
+                        </Button>
                       </div>
-                    ) : (
-                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                        <div className="min-w-0 flex-1">
-                          <p className="font-semibold">{row.item}</p>
-                          {showDetails && <p className="mt-0.5 text-sm text-muted-foreground">{row.details}</p>}
-                          {row.notes && <p className="mt-1 text-xs text-muted-foreground">{row.notes}</p>}
-                        </div>
-                        <div className="flex items-center justify-between gap-2 sm:justify-end">
-                          <div className="text-left sm:text-right">
-                            {row.price !== null ? (
-                              <>
-                                <p className="font-semibold text-foreground">{teamCurrency(Number(row.price))}</p>
-                                {row.unit && <p className="text-xs text-muted-foreground">{row.unit}</p>}
-                              </>
-                            ) : (
-                              <p className="text-sm italic text-muted-foreground">Belum diisi</p>
-                            )}
-                          </div>
-                          <div className="flex shrink-0 items-center">
-                            <Button size="icon" variant="ghost" aria-label={`Ubah ${row.item}`} onClick={() => startEdit(row)}>
-                              <Pencil className="size-4" />
-                            </Button>
-                            <Button size="icon" variant="ghost" aria-label={`Hapus ${row.item}`} onClick={() => handleDelete(row.id)} className="text-muted-foreground">
-                              <Trash2 className="size-4" />
-                            </Button>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </li>
+                    </td>
+                  </tr>
                 );
               })}
-            </ul>
-          </div>
-        ))}
-      </div>
+            </tbody>
+            <tfoot>
+              <tr className="border-t border-border bg-muted/30 font-semibold">
+                <td colSpan={4} className="px-3 py-3 text-right">
+                  Total item terisi ({pax} pax)
+                </td>
+                <td className="whitespace-nowrap px-3 py-3 text-right text-primary">{teamCurrency(grandTotal)}</td>
+                <td />
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
     </section>
   );
 }

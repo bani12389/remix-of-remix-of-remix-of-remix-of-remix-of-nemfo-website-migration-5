@@ -21,3 +21,13 @@ export function teamDate(value: unknown, withTime = false) {
   return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', ...(withTime ? { timeStyle: 'short' as const } : {}), timeZone: 'Asia/Jakarta' }).format(date);
 }
 export function teamCurrency(value: number) { return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value); }
+
+export function isPerPaxUnit(unit: string) {
+  return /\b(pax|orang)\b/i.test(unit);
+}
+
+export function basePriceSubtotal(price: number | null, unit: string, pax: number) {
+  if (price === null || !Number.isFinite(price) || price < 0) return null;
+  const count = Number.isFinite(pax) && pax > 0 ? Math.floor(pax) : 1;
+  return isPerPaxUnit(unit) ? price * count : price;
+}
